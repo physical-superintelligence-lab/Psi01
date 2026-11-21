@@ -1,0 +1,16 @@
+.DS_Store
+# Media the page no longer references (kept locally, not published)
+assets/replay/
+assets/scenes/
+assets/video/foot_tracked_1080p.*
+assets/video/routine_feature_1080p.*
+assets/video/highlights*
+assets/video/tabletop_grapes_1080p.*
+assets/video/long_demo.*
+assets/video/long_routine_2x.mp4
+assets/video/hero_cart_kneel.*
+assets/video/method_*
+assets/video/subtasks_serve.*
+assets/video/wb_trash_2x.*
+assets/img/pretrain/wipe_*
+assets/img/figures/results.*
