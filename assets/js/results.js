@@ -3,11 +3,11 @@
    entry isolates that method in both charts and prints its values on the marks. */
 (() => {
   const methods = [
-    {name:["Ψ","0",""], plain:"Ψ0", color:"#e0708a", radar:[40,50,0,50,16.7,0], bars:[92,73.3,60,40,80,68.7,45,0]},
-    {name:["GR00T N1.7"], plain:"GR00T N1.7", color:"#9c4a8c", radar:[80,70,66.7,50,50,50], bars:[82,73.3,66,54,62,67,52.5,11.1]},
-    {name:["DiT4DiT"], plain:"DiT4DiT", color:"#d19a2a", radar:[50,30,50,16.7,50,33.3], bars:[64,60,40,60,56,55.7,40,0]},
-    {name:["Cosmos3"], plain:"Cosmos3", color:"#b5622a", radar:[40,20,50,33.3,16.7,33.3], bars:[72,86.7,72,56,80,72.2,70,0]},
-    {name:["Ψ","0.1"," (ours)"], plain:"Ψ0.1 (ours)", color:"#0b9087", radar:[90,70,83.3,83.3,66.7,83.3], bars:[88,96.7,78,86,80,84.8,90,66.7]}
+    {name:["Ψ","0",""], plain:"Ψ0", color:"#F3C1C6", radar:[40,50,0,50,16.7,0], bars:[92,73.3,60,40,80,68.7,45,0]},
+    {name:["GR00T N1.7"], plain:"GR00T N1.7", color:"#E79AA5", radar:[80,70,66.7,50,50,50], bars:[82,73.3,66,54,62,67,52.5,11.1]},
+    {name:["DiT4DiT"], plain:"DiT4DiT", color:"#F7D9A8", radar:[50,30,50,16.7,50,33.3], bars:[64,60,40,60,56,55.7,40,0]},
+    {name:["Cosmos3"], plain:"Cosmos3", color:"#E8B872", radar:[40,20,50,33.3,16.7,33.3], bars:[72,86.7,72,56,80,72.2,70,0]},
+    {name:["Ψ","0.1"," (ours)"], plain:"Ψ0.1 (ours)", color:"#20A39E", radar:[90,70,83.3,83.3,66.7,83.3], bars:[88,96.7,78,86,80,84.8,90,66.7]}
   ];
   const OURS = methods.length - 1;
   const axes = [
@@ -83,7 +83,9 @@
     const anchor = Math.abs(dx) < 0.2 ? "middle" : dx > 0 ? "start" : "end";
     const tx = CX + 100 * K * dx + dx * 16, ty = CY + 100 * K * dy + dy * 22 + (dy > 0.2 ? 6 : dy < -0.2 ? -12 : -4);
     const text = el("text", { x: tx, y: ty, "text-anchor": anchor, class: "plot-axis strong" }, svg, family);
-    el("tspan", { x: tx, dy: 16, class: "plot-axis-sub" }, text, setting);
+    // setting colours follow the paper's radar: in-domain green, novel object blue, novel container / layout purple
+    const tone = setting === "In-domain" ? "#5F8A2E" : setting === "Novel object" ? "#4A78B8" : "#7B5BB8";
+    el("tspan", { x: tx, dy: 16, class: "plot-axis-sub", style: `fill:${tone}` }, text, setting);
   });
 
   // Visible traces (no pointer events), then hit shapes on top.
