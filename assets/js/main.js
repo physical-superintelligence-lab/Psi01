@@ -98,50 +98,41 @@ function fmtClock(s) {
   $$("video[data-autoplay]").forEach((v) => io.observe(v));
 })();
 
+/* Subtask examples: the active subtask is captioned inside the clip, above a chapter bar that also seeks. */
 for (const example of $$(".example")) {
   const video = $("video", example);
   const buttons = $$("button[data-time]", example);
-  const track = $("ol", example);
-  const status = document.createElement("p");
-  status.className = "subtask-status";
-  track.after(status);
-  const starts = buttons.map(button => Number(button.dataset.time));
-  const labels = buttons.map(button => button.textContent);
-  const fills = buttons.map((button, index) => {
-    button.title = labels[index];
-    button.setAttribute("aria-label", labels[index]);
-    button.textContent = "";
-    const fill = document.createElement("span");
-    fill.className = "segment-fill";
-    button.append(fill);
-    const label = document.createElement("span");
-    label.className = "segment-number";
-    label.textContent = button.dataset.shortLabel || String(index + 1);
-    button.append(label);
-    button.addEventListener("click", () => {
-      video.currentTime = starts[index];
-      highlight();
-      video.play().catch(() => {});
+  const fills = buttons.map((b) => $("i", b));
+  // subtask colours of the paper's Figure 1: slate, teal, purple, then amber and blue
+  const TONES = ["#5A6A8E", "#0C8474", "#8A6CC9", "#C27A2C", "#3F7FC4"];
+  buttons.forEach((b, i) => b.style.setProperty("--seg", TONES[i % TONES.length]));
+  const starts = buttons.map((b) => Number(b.dataset.time));
+  const labels = buttons.map((b) => b.getAttribute("aria-label"));
+  const k = $(".ex-k", example), label = $(".ex-label", example);
+  let shown = -1, raf = 0;
+  function update() {
+    const time = video.currentTime, end = (i) => starts[i + 1] ?? video.duration;
+    const active = Math.max(0, starts.findLastIndex((s) => s <= time));
+    buttons.forEach((b, i) => {
+      if (Number.isFinite(end(i))) b.parentElement.style.flexGrow = end(i) - starts[i];
+      fills[i].style.transform = `scaleX(${Math.max(0, Math.min(1, (time - starts[i]) / ((end(i) - starts[i]) || 1)))})`;
+      b.setAttribute("aria-current", String(i === active));
     });
-    return fill;
-  });
-  function highlight() {
-    const time = video.currentTime;
-    const active = Math.max(0, starts.findLastIndex(start => start <= time));
-    buttons.forEach((button, index) => {
-      const end = starts[index + 1] ?? video.duration;
-      button.setAttribute("aria-current", String(index === active));
-      if (!Number.isFinite(end)) return;
-      const duration = end - starts[index];
-      button.parentElement.style.flexGrow = duration;
-      fills[index].style.transform = `scaleX(${Math.max(0, Math.min(1, (time - starts[index]) / duration))})`;
-    });
-    status.textContent = `${active + 1} / ${buttons.length} · ${labels[active]}`;
+    if (active !== shown) {
+      shown = active;
+      k.textContent = `Subtask ${active + 1} / ${buttons.length}`;
+      k.style.setProperty("--seg", TONES[active % TONES.length]);
+      label.textContent = labels[active];
+      label.animate?.([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+    }
   }
-  for (const event of ["timeupdate", "loadedmetadata", "seeked", "ended"]) {
-    video.addEventListener(event, highlight);
-  }
-  highlight();
+  const loop = () => { update(); raf = requestAnimationFrame(loop); };
+  video.addEventListener("play", () => { cancelAnimationFrame(raf); loop(); });
+  video.addEventListener("pause", () => cancelAnimationFrame(raf));
+  for (const e of ["loadedmetadata", "seeked"]) video.addEventListener(e, update);
+  buttons.forEach((b, i) => b.addEventListener("click", (e) => { e.stopPropagation(); video.currentTime = starts[i] + 0.01; video.play().catch(() => {}); }));
+  video.addEventListener("click", () => (video.paused ? video.play().catch(() => {}) : video.pause()));
+  update();
 }
 
 /* Contents: a small button that opens a list, so it takes no room on the page. */
@@ -153,41 +144,10 @@ for (const example of $$(".example")) {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.open = false; });
 })();
 
-for (const figure of $$(".goal-comparison")) {
-  const toggle = $(".flow-toggle", figure);
-  function setPaused(paused) {
-    figure.classList.toggle("paused", paused);
-    toggle.textContent = paused ? "Play flow" : "Pause flow";
-    toggle.setAttribute("aria-pressed", String(paused));
-  }
-  setPaused(reducedMotion);
-  toggle.addEventListener("click", () => setPaused(!figure.classList.contains("paused")));
-}
 
 
 
-/* Goal grid: pointing at a prediction lights up its subtask row and its Δt column. */
-(function goalGrid() {
-  const grid = $(".goal-grid");
-  const imgs = $$("img", grid), heads = $$(":scope > b", grid), prompts = $$(".goal-prompt", grid);
-  function focus(row, col) {
-    const any = row !== null || col !== null;
-    grid.classList.toggle("has-focus", any);
-    imgs.forEach((img, k) => {
-      const r = Math.floor(k / 3), c = k % 3;
-      img.classList.toggle("on", any && (row === null || r === row) && (col === null || c === col));
-    });
-    heads.forEach((h, c) => h.classList.toggle("on", c === col));
-    prompts.forEach((p, r) => p.classList.toggle("on", r === row));
-  }
-  const bind = (node, row, col) => {
-    node.addEventListener("pointerenter", () => focus(row, col));
-    node.addEventListener("pointerleave", () => focus(null, null));
-  };
-  imgs.forEach((img, k) => bind(img, Math.floor(k / 3), k % 3));
-  heads.forEach((h, c) => bind(h, null, c));
-  prompts.forEach((p, r) => bind(p, r, null));
-})();
+
 
 /* Contents: mark the section being read. */
 (function contentsSpy() {
