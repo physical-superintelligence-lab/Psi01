@@ -19,7 +19,7 @@
     svg.removeAttribute("width"); svg.removeAttribute("height");
     if (spec.viewBox) svg.setAttribute("viewBox", spec.viewBox);   // one strip of a larger drawing
     const [vx, vy, vw, vh] = svg.getAttribute("viewBox").split(/\s+/).map(Number);
-    const note = fig.querySelector(".part-note"), idle = note.innerHTML, toggle = fig.querySelector(".fig-toggle");
+    const note = fig.querySelector(".part-note"), idle = "", toggle = fig.querySelector(".fig-toggle");
 
     // connectors: the drawing's own lines, or a line added next to one so it shares its position
     const wires = [];
@@ -93,7 +93,7 @@
   /* ------------------------------------------------------------------ Figure 1, top row: the overview */
   const BLUE = "#2F6DB3", GREY = "#8B9196", ORANGE = "#D97B22", RUST = "#C0661A", GREEN = "#2E9A6E";
   figure(document.getElementById("paper-ov"), F.overview, {
-    r: 6, pad: 8, viewBox: "0 0 1980 506",
+    r: 6, pad: 8, viewBox: "10 12 1962 484",
     wires: [
       { d: "M214 248 H240", color: GREY },
       { d: "M301 160 V202", color: BLUE }, { d: "M444 166 V202", color: BLUE },
@@ -150,7 +150,7 @@
       };
     },
   };
-  figure(document.getElementById("paper-wm2"), F.wm, { ...WM, viewBox: "30 368 680 452" });
+  figure(document.getElementById("paper-wm"), F.wm, { ...WM, viewBox: "25 84 700 280", setup: null });
 
   /* ------------------------------------------------------------------ (b) future-conditioned VLA */
   const VLA = {
@@ -204,10 +204,32 @@
       const label = mk("text", { class: "pick-label", "text-anchor": "middle" }, g);
       const tone = (s) => (s < 1.01 ? "#368D83" : s > 3.99 ? "#8B71AD" : "#6E7FA8");
       const fade = (el, on) => { if (el) el.style.opacity = on ? 1 : 0.12; };
+      // the purple bracket under the tokens follows the sequence it spans
+      if (b4) b4.style.display = "none";
+      for (const im of row.querySelectorAll('image[x="1160.1"]')) im.style.display = "none";
+      const NSs = "http://www.w3.org/2000/svg";
+      const brk = document.createElementNS(NSs, "path");
+      brk.setAttribute("class", "dyn-brk"); row.appendChild(brk);
+      const brkBg = document.createElementNS(NSs, "rect");
+      brkBg.setAttribute("class", "dyn-bg"); row.appendChild(brkBg);
+      const brkT = document.createElementNS(NSs, "text");
+      brkT.setAttribute("class", "dyn-lab"); brkT.setAttribute("text-anchor", "middle"); row.appendChild(brkT);
+      function bracket(k, s) {
+        const on = k > 10;
+        for (const el of [brk, brkBg, brkT]) el.style.display = on ? "" : "none";
+        if (!on) return;
+        const x0 = 799, x1 = Number(toks[k - 1].getAttribute("x")) + 11.7 / 2, y0 = 370.5, y = 401, mid = (x0 + x1) / 2;
+        brk.setAttribute("d", `M${x0} ${y0}V${y}H${x1}V${y0}`);
+        brkT.innerHTML = `<tspan font-style="italic">a</tspan><tspan font-size="11" dy="4">t:t+${s % 1 ? s.toFixed(1) : s} s</tspan>`;
+        const w = 96;
+        brkBg.setAttribute("x", mid - w / 2); brkBg.setAttribute("y", y - 9); brkBg.setAttribute("width", w); brkBg.setAttribute("height", 18);
+        brkT.setAttribute("x", mid); brkT.setAttribute("y", y + 5);
+      }
       function show(slot) {
         const k = Math.round(slot.s * 10), pad = slot.w > 60 ? 4 : 2;
         toks.forEach((r, i) => { r.style.opacity = i < k ? 1 : 0.14; });
-        fade(b1, k >= 10); fade(l1, k === 10 || k >= 40); fade(b4, k >= 40); fade(l4, k >= 40);
+        fade(b1, k >= 10); fade(l1, k >= 10);
+        bracket(k, slot.s);
         mark.setAttribute("x", slot.x - pad); mark.setAttribute("y", slot.y - pad);
         mark.setAttribute("width", slot.w + 2 * pad); mark.setAttribute("height", slot.h + 2 * pad);
         mark.style.stroke = tone(slot.s);

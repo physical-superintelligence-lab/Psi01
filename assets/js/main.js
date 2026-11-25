@@ -160,3 +160,14 @@ for (const example of $$(".example")) {
   }, { rootMargin: "-20% 0px -60% 0px" });
   for (const id of links.keys()) { const node = document.getElementById(id); if (node) io.observe(node); }
 })();
+
+/* Subtask annotations: the hovered step is spelled out under the list. */
+(function annotations() {
+  const note = $(".ann-note");
+  if (!note) return;
+  const idle = note.textContent;
+  for (const li of $$(".ann-bar li")) {
+    li.addEventListener("pointerenter", () => { note.innerHTML = `<b>${li.querySelector("span").textContent}</b> · ${li.dataset.t}`; });
+    li.addEventListener("pointerleave", () => { note.textContent = idle; });
+  }
+})();

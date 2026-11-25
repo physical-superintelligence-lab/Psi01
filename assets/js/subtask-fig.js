@@ -7,7 +7,7 @@
   if (!fig) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (k) => fig.querySelector(`[data-k="${k}"]`);
-  const note = fig.querySelector(".part-note"), idle = note.innerHTML, toggle = fig.querySelector(".fig-toggle");
+  const note = fig.querySelector(".part-note"), idle = "", toggle = fig.querySelector(".fig-toggle");
   const out = fig.querySelector(".sp-out > span");
   const SUB = ["Pick up the purple grapes", "Walk towards the trash can / white cart"];
   const moments = [

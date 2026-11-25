@@ -44,7 +44,7 @@
     <li><a href="#overview">How Ψ<sub>0.1</sub> works</a></li>
     <li><a href="#planner">Planner</a></li>
     <li><a href="#predictor">Predictor</a></li>
-    <li><a href="#replay">Subtask examples</a></li>
+    <li><a href="#replay">Subtask prediction</a></li>
     <li><a href="#controller">Whole-body controller</a></li>
     <li><a href="#results">Results</a></li>
     <li><a href="#demo">The five-task routine, uncut</a></li>
@@ -67,9 +67,9 @@
   <h2>How Ψ<sub>0.1</sub> works</h2>
   <p>To put grapes on a low cart, the robot first needs to reach the cart, then kneel and release the grapes. At each step, the predictor supplies a short-term visual goal. The planner acts on the latest goal while SONIC executes its actions.</p>
   <figure class="wide paper-fig fig-overview" id="paper-ov">
-    <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Overview of Ψ0.1 from the paper's Figure 1. The predictor's image world model turns the instruction and the observation, with a time horizon Δt and a subtask prompt, into a future image. The planner's VLM, pre-trained on human and humanoid frames to predict FAST action tokens between a current and a future frame, reads the observation, instruction and future image; its action expert, post-trained with flow matching on SONIC-encoded whole-body motion, outputs SONIC tokens. The SONIC controller executes them on the robot."></div></div>
-    <div class="fig-bar"><p class="part-note" aria-live="polite">Point at a part of the figure to see what it does.</p><button class="fig-toggle" type="button">Pause</button></div>
-    <figcaption>Overview of Ψ<sub>0.1</sub>, from the paper’s Figure 1. The predictor turns the instruction and the current image into a future image Δ<i>t</i> ahead; the planner turns it into SONIC motion tokens, which the controller executes. The predictor refreshes the future image every 0.8 s and the planner always acts on the latest one.</figcaption>
+    <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Overview of Ψ0.1. The predictor's image world model turns the instruction and the observation, with a time horizon Δt and a subtask prompt, into a future image. The planner's VLM, pre-trained on human and humanoid frames to predict FAST action tokens between a current and a future frame, reads the observation, instruction and future image; its action expert, post-trained with flow matching on SONIC-encoded whole-body motion, outputs SONIC tokens. The SONIC controller executes them on the robot."></div></div>
+    <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
+    <figcaption>The predictor redraws the future image every 0.8 s; the planner always acts on the latest one. Point at a part to read what it does.</figcaption>
   </figure>
 </section>
 
@@ -77,9 +77,9 @@
   <h2>Planning whole-body actions</h2>
   <p>During pre-training, the planner sees two recorded frames from the same demonstration and learns the actions between them. At 10 Hz, moving the future frame from one to two to four seconds ahead extends the training target from 10 to 20 to 40 action steps.</p>
   <figure class="paper-fig strip" id="paper-pre">
-    <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Stage 1 from the paper's Figure 3: Qwen3-VL-2B reads the current image, the instruction and a future image of the same demonstration and writes the FAST action tokens in between, 10 tokens for a frame 1 s ahead and 40 for 4 s ahead."></div></div>
-    <div class="fig-bar"><p class="part-note" aria-live="polite">Point at a part of the figure to see what it does.</p><button class="fig-toggle" type="button">Pause</button></div>
-    <figcaption>Stage 1, from the paper’s Figure 3. The VLM writes the action tokens between the current frame and a future frame: a frame 1 s ahead gives 10 steps, 4 s ahead gives 40.</figcaption>
+    <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Pre-training: Qwen3-VL-2B reads the current image, the instruction and a future image of the same demonstration and writes the FAST action tokens in between, 10 tokens for a frame 1 s ahead and 40 for 4 s ahead."></div></div>
+    <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
+    <figcaption>Point at any frame from <i>t</i> + 1 s to <i>t</i> + 4 s: the action sequence the VLM has to write grows with it, 10 steps per second.</figcaption>
   </figure>
   <h3>From recorded futures to predicted futures</h3>
   <p>The VLM is then frozen, and the action expert learns to turn its features into whole-body actions on about
@@ -87,9 +87,9 @@
   the world model replace recorded ones half of the time, so the planner sees the imperfections of predicted images.
   Finally, only the action expert is fine-tuned on the target tasks.</p>
   <figure class="paper-fig strip" id="paper-post">
-    <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Stages 2 and 3 from the paper's Figure 3: the pre-trained VLM is frozen; the MM-DiT action expert learns with flow matching to produce SONIC tokens, from 100 hours of humanoid demonstrations encoded by the SONIC encoder, and is then fine-tuned on the target tasks; the SONIC controller executes the tokens."></div></div>
-    <div class="fig-bar"><p class="part-note" aria-live="polite">Point at a part of the figure to see what it does.</p><button class="fig-toggle" type="button">Pause</button></div>
-    <figcaption>Stages 2 and 3, from the paper’s Figure 3: post-training of the action expert on whole-body data, then fine-tuning on the target tasks.</figcaption>
+    <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Post-training and fine-tuning: the pre-trained VLM is frozen; the MM-DiT action expert learns with flow matching to produce SONIC tokens, from 100 hours of humanoid demonstrations encoded by the SONIC encoder, and is then fine-tuned on the target tasks; the SONIC controller executes the tokens."></div></div>
+    <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
+    <figcaption>The VLM stays frozen; the action expert learns whole-body actions as SONIC tokens, then is fine-tuned on the target tasks.</figcaption>
   </figure>
 
 
@@ -98,11 +98,30 @@
 <section id="predictor">
   <h2>Predicting future images</h2>
   <p>The subtask predictor reads the instruction, camera view and previous subtasks to decide whether to continue or switch. The image world model takes the active subtask and predicts what the head camera should see Δ<i>t</i> seconds ahead. The model receives the horizon both as a duration in the caption and through the frame rate used to encode time.</p>
-  <figure class="paper-fig strip" id="paper-wm2">
-    <div class="scroll-x"><div class="paper-svg" role="img" aria-label="The two mechanisms of the image world model, from the paper's Figure 3. Left, sparse clip: a dense clip generates N frames as N/4 latents, while ours keeps four frames evenly spaced over Δt and generates them as one latent. Right, mRoPE time: Δt of 1, 2 or 4 s sets the RoPE time of the future latent."></div></div>
-    <div class="fig-bar"><p class="part-note" aria-live="polite">Point at a part of the figure to see what it does.</p><button class="fig-toggle" type="button">Pause</button></div>
-    <figcaption>The image world model is Cosmos3-Nano with its generation tower fine-tuned. ① Instead of every frame of a clip, it generates four frames spread evenly over Δ<i>t</i>, packed into one latent, for any Δ<i>t</i> between 1 and 4 s. ② Δ<i>t</i> sets the RoPE time of that latent, so one model serves every horizon.</figcaption>
-  </figure>
+  <div class="wm-row">
+    <figure class="paper-fig" id="paper-wm">
+      <div class="paper-svg" role="img" aria-label="Cosmos3-Nano: the caption with the subtask and Δt goes to the frozen understanding tower; the current frame and the sampled future frames are encoded by the VAE; the generation tower denoises one future latent, placed in time by RoPE; the VAE decodes the future image."></div>
+      <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
+      <figcaption>Cosmos3-Nano; we fine-tune only its generation tower.</figcaption>
+    </figure>
+    <figure class="sparse" id="sparse">
+      <div class="sparse-head"><span>Sampling over</span><ol class="stage-steps plain" aria-label="Time horizon"><li><button type="button">Δt = 1 s</button></li><li><button type="button">Δt = 2 s</button></li><li><button type="button">Δt = 4 s</button></li></ol></div>
+      <p class="sparse-lab">Head camera, 4 s</p>
+      <div class="dense"><img data-i="0" src="assets/img/method/clip00.jpg" alt=""><img data-i="1" src="assets/img/method/clip01.jpg" alt=""><img data-i="2" src="assets/img/method/clip02.jpg" alt=""><img data-i="3" src="assets/img/method/clip03.jpg" alt=""><img data-i="4" src="assets/img/method/clip04.jpg" alt=""><img data-i="5" src="assets/img/method/clip05.jpg" alt=""><img data-i="6" src="assets/img/method/clip06.jpg" alt=""><img data-i="7" src="assets/img/method/clip07.jpg" alt=""><img data-i="8" src="assets/img/method/clip08.jpg" alt=""><img data-i="9" src="assets/img/method/clip09.jpg" alt=""><img data-i="10" src="assets/img/method/clip10.jpg" alt=""><img data-i="11" src="assets/img/method/clip11.jpg" alt=""><img data-i="12" src="assets/img/method/clip12.jpg" alt=""><img data-i="13" src="assets/img/method/clip13.jpg" alt=""><img data-i="14" src="assets/img/method/clip14.jpg" alt=""><img data-i="15" src="assets/img/method/clip15.jpg" alt=""><img data-i="16" src="assets/img/method/clip16.jpg" alt=""></div>
+      <div class="dense-axis"><span style="left:0"><i>t</i></span><span style="left:25%">+1 s</span><span style="left:50%">+2 s</span><span style="left:75%">+3 s</span><span style="left:100%">+4 s</span></div>
+      <p class="sparse-lab">Model input</p>
+      <div class="picked">
+        <figure class="now"><img alt=""><figcaption><i>t</i></figcaption></figure>
+        <figure><img alt=""><figcaption>¼Δ<i>t</i></figcaption></figure>
+        <figure><img alt=""><figcaption>½Δ<i>t</i></figcaption></figure>
+        <figure><img alt=""><figcaption>¾Δ<i>t</i></figcaption></figure>
+        <figure><img alt=""><figcaption>Δ<i>t</i></figcaption></figure>
+      </div>
+      <div class="latents"><span class="z0">fixed latent</span><span class="z1">1 generated latent</span></div>
+      <figcaption>Four frames spread evenly over Δ<i>t</i>, generated as one latent, whatever Δ<i>t</i> is.</figcaption>
+    </figure>
+  </div>
+  <h3>Steering the visual goal</h3>
   <figure class="goal-gallery" id="goal-gallery">
     <div class="gg">
       <figure class="gg-obs"><img src="assets/img/steer/current.png" alt="The current head-camera view: the robot holds grapes, the trash can ahead and the cart to the left."><figcaption>Observation <i>I</i><sub>t</sub></figcaption></figure>
@@ -116,13 +135,13 @@
       <img class="gg-i" src="assets/img/steer/trash_dt2.0.png" alt="Predicted view, trash-can prompt, 2 s ahead.">
       <img class="gg-i" src="assets/img/steer/trash_dt4.0.png" alt="Predicted view, trash-can prompt, 4 s ahead.">
     </div>
-    <figcaption>Six predicted future images from one observation and one seed. Down the rows the subtask prompt changes; across the columns, Δ<i>t</i>. The cart prompt was executed on the robot.</figcaption>
+    <figcaption>One observation, one seed: changing the prompt changes where the robot is headed, and a larger Δ<i>t</i> shows more progress. The cart prompt was executed on the robot.</figcaption>
   </figure>
 </section>
 
 <section id="replay">
-  <h2>Subtask examples</h2>
-  <p>Two runs seen from the robot’s head camera, at 2×. The caption in each clip is the subtask the predictor has chosen; click the bar under it to jump to a subtask. In the cleaning clip every switch is logged; in the tabletop clip the switch to the banana is logged and the other boundaries are marked from the footage.</p>
+  <h2>Subtask prediction</h2>
+  <p>Once per second, the subtask predictor looks at the camera image, the instruction and the subtasks so far, and answers <b>continue</b> or <b>switch</b>. A switch names the next subtask, and that prompt is what the image world model draws.</p>
   <figure class="sp-fig" id="sp-fig">
     <div class="sp">
       <h4 class="sp-title">Subtask prediction</h4>
@@ -147,10 +166,12 @@
         <span class="sp-bar s3" data-k="b2">…</span>
       </div>
     </div>
-    <div class="fig-bar"><p class="part-note" aria-live="polite">Point at any part: a frame, its decision, or a subtask.</p><button class="fig-toggle" type="button">Pause</button></div>
-    <figcaption>Subtask prediction, after the paper’s Figure 1. Once per second the predictor answers continue, or switch with the prompt of the next subtask.</figcaption>
+    <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
+    <figcaption>Point at a frame, a decision or a subtask.</figcaption>
   </figure>
-  <div class="examples wide">
+  <h3>On the robot</h3>
+  <p>The caption in each clip is the active subtask; it changes at the logged switches. Click the bar to jump to a subtask.</p>
+    <div class="examples wide">
     <figure class="example">
       <div class="ex-frame">
         <video src="assets/video/subtasks_clean.mp4" poster="assets/video/subtasks_clean.jpg" muted loop playsinline preload="metadata" data-autoplay aria-label="Clean the table"></video>
@@ -168,6 +189,31 @@
       </div>
     </figure>
   </div>
+  <h3>Subtask annotations</h3>
+  <p>The predictor is trained on demonstrations cut into short, visually checkable steps of a few seconds each: grasp, place, walk to, release.</p>
+  <figure class="anns">
+      <div class="ann">
+        <p class="ann-task">“Pick up the table cloth, walk to the kitchen island, pick up the cup, clean the surface, put down the cup.” <span>our teleoperation · 7 subtasks · 50 s</span></p>
+        <ol class="ann-bar"><li style="flex-grow:3.9" data-t="0.0–3.9 s" title="Grasp and pick up the table cloth (0.0–3.9 s)"><span>Grasp and pick up the table cloth</span></li><li style="flex-grow:13.5" data-t="3.9–17.4 s" title="Turn and walk towards the kitchen stand (3.9–17.4 s)"><span>Turn and walk towards the kitchen stand</span></li><li style="flex-grow:6.0" data-t="17.4–23.4 s" title="Grasp the cup (17.4–23.4 s)"><span>Grasp the cup</span></li><li style="flex-grow:6.7" data-t="23.5–30.2 s" title="Wipe the table with the table cloth (23.5–30.2 s)"><span>Wipe the table with the table cloth</span></li><li style="flex-grow:5.8" data-t="30.2–36.0 s" title="Put down the cup (30.2–36.0 s)"><span>Put down the cup</span></li><li style="flex-grow:6.0" data-t="36.0–42.0 s" title="Step back, turn left, and walk towards the cart (36.0–42.0 s)"><span>Step back, turn left, and walk towards the cart</span></li><li style="flex-grow:7.6" data-t="42.1–49.7 s" title="Place the table cloth on the cart (42.1–49.7 s)"><span>Place the table cloth on the cart</span></li></ol>
+      </div>
+      <div class="ann">
+        <p class="ann-task">“Turn right to the bed and place the visible clothes into the laundry basket.” <span>our teleoperation · 4 subtasks · 39 s</span></p>
+        <ol class="ann-bar"><li style="flex-grow:11.7" data-t="0.0–11.7 s" title="Step back, turn right, and walk towards the yellow shirt on the bed (0.0–11.7 s)"><span>Step back, turn right, and walk towards the yellow shirt on the bed</span></li><li style="flex-grow:6.3" data-t="11.7–18.0 s" title="Bend down and grasp the yellow shirt (11.7–18.0 s)"><span>Bend down and grasp the yellow shirt</span></li><li style="flex-grow:11.2" data-t="18.0–29.2 s" title="Turn right and walk forward to the laundry basket (18.0–29.2 s)"><span>Turn right and walk forward to the laundry basket</span></li><li style="flex-grow:9.4" data-t="29.2–38.6 s" title="Place the yellow shirt into the laundry basket (29.2–38.6 s)"><span>Place the yellow shirt into the laundry basket</span></li></ol>
+      </div>
+      <div class="ann">
+        <p class="ann-task">“Pick up iced tea, then banana, and place them into the orange bowl in order.” <span>our teleoperation · 6 subtasks · 31 s</span></p>
+        <ol class="ann-bar"><li style="flex-grow:8.2" data-t="0.0–8.2 s" title="Move forward to the table (0.0–8.2 s)"><span>Move forward to the table</span></li><li style="flex-grow:7.0" data-t="8.2–15.2 s" title="Grasp the iced tea (8.2–15.2 s)"><span>Grasp the iced tea</span></li><li style="flex-grow:3.0" data-t="15.3–18.3 s" title="Place the iced tea into the orange bowl (15.3–18.3 s)"><span>Place the iced tea into the orange bowl</span></li><li style="flex-grow:6.0" data-t="18.4–24.4 s" title="Pick up the banana (18.4–24.4 s)"><span>Pick up the banana</span></li><li style="flex-grow:1.8" data-t="24.4–26.2 s" title="Place the banana into the orange bowl (24.4–26.2 s)"><span>Place the banana into the orange bowl</span></li><li style="flex-grow:4.4" data-t="26.2–30.6 s" title="Release and retract the robot hands (26.2–30.6 s)"><span>Release and retract the robot hands</span></li></ol>
+      </div>
+      <div class="ann">
+        <p class="ann-task">“Stack the three cubic blocks on the desktop from bottom to top in the order of red, yellow, and blue.” <span>UnifoLM-WBT · 6 subtasks · 39 s</span></p>
+        <ol class="ann-bar"><li style="flex-grow:3.4" data-t="0.0–3.4 s" title="Grasp the red block (0.0–3.4 s)"><span>Grasp the red block</span></li><li style="flex-grow:3.6" data-t="3.4–7.0 s" title="Place and release the red block on the black tape (3.4–7.0 s)"><span>Place and release the red block on the black tape</span></li><li style="flex-grow:4.2" data-t="7.1–11.3 s" title="Grasp the yellow block (7.1–11.3 s)"><span>Grasp the yellow block</span></li><li style="flex-grow:5.6" data-t="11.4–17.0 s" title="Place and release the yellow block on top of the red block (11.4–17.0 s)"><span>Place and release the yellow block on top of the red block</span></li><li style="flex-grow:4.2" data-t="17.0–21.2 s" title="Grasp the blue block (17.0–21.2 s)"><span>Grasp the blue block</span></li><li style="flex-grow:17.9" data-t="21.2–39.1 s" title="Place and release the blue block on top of the yellow block (21.2–39.1 s)"><span>Place and release the blue block on top of the yellow block</span></li></ol>
+      </div>
+      <div class="ann">
+        <p class="ann-task">“Grab the keychain on the zipper and pull it to close it.” <span>Humanoid Everyday · 3 subtasks · 17 s</span></p>
+        <ol class="ann-bar"><li style="flex-grow:9.0" data-t="0.0–9.0 s" title="Grasp the green zipper pull (0.0–9.0 s)"><span>Grasp the green zipper pull</span></li><li style="flex-grow:5.2" data-t="9.0–14.2 s" title="Pull the zipper (9.0–14.2 s)"><span>Pull the zipper</span></li><li style="flex-grow:3.0" data-t="14.3–17.3 s" title="Release and retract (14.3–17.3 s)"><span>Release and retract</span></li></ol>
+      </div>
+    <p class="ann-note" aria-live="polite">Point at a subtask to read it.</p>
+  </figure>
 </section>
 
 
@@ -177,7 +223,11 @@
   which cannot produce motions such as kneeling or stepping on a pedal. Ψ<sub>0.1</sub> instead controls the whole
   body through SONIC, whose encoder maps human motion into a 64-dimensional motion token and whose policy decodes the
   token into targets for the 29 body joints. The open-source two-degree-of-freedom TWIST2 neck carries the head camera. Each action of the planner is an 80-dimensional vector: 14 hand joints, the 64-dimensional SONIC motion token and the 2 neck joints.</p>
-  <figure class="poses wide"><div><img src="assets/img/figures/kneel.png" alt="Kneel at the low cart"><span>Kneel at the low cart</span></div><div><img src="assets/img/figures/pedal.png" alt="Step on the bin pedal"><span>Step on the bin pedal</span></div><div><img src="assets/img/figures/bend.png" alt="Bend over the laundry basket"><span>Bend over the laundry basket</span></div></figure>
+  <div class="wbc">
+    <figure><video src="assets/video/wbc_kneel.mp4" poster="assets/video/wbc_kneel.jpg" muted loop playsinline preload="none" data-autoplay></video><figcaption>Kneel and place on a low cart</figcaption></figure>
+    <figure><video src="assets/video/wbc_pedal.mp4" poster="assets/video/wbc_pedal.jpg" muted loop playsinline preload="none" data-autoplay></video><figcaption>Step on the bin pedal</figcaption></figure>
+    <figure><video src="assets/video/wbc_bend.mp4" poster="assets/video/wbc_bend.jpg" muted loop playsinline preload="none" data-autoplay></video><figcaption>Bend over the laundry basket</figcaption></figure>
+  </div>
   <p>Action chunks are executed asynchronously with inference-time real-time chunking (RTC): each new chunk is
   generated as an inpainting problem conditioned on the actions still being executed, which removes jumps at chunk
   boundaries.</p>
@@ -245,7 +295,6 @@
     <figure><video src="assets/video/oneshot_2x.mp4" poster="assets/video/oneshot_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
       <figcaption><b>Early transition.</b> From Task 2 directly to Task 5, learned from one demonstration.</figcaption></figure>
   </div>
-  <p class="caption">Excerpts of logged runs at 2× speed.</p>
 </section>
 
 <section id="citation">
@@ -274,5 +323,6 @@
 <script src="assets/js/paper-figs.js"></script>
 <script src="assets/js/paper-anim.js"></script>
 <script src="assets/js/subtask-fig.js"></script>
+<script src="assets/js/sparse.js"></script>
 </body>
 </html>
