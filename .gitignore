@@ -1,6 +1,12 @@
 .DS_Store
 # Media the page no longer references (kept locally, not published)
-assets/replay/
+assets/replay/cart/
+assets/replay/trash/
+assets/replay/pinkbox/
+assets/replay/clean/
+assets/replay/grapescart/
+assets/replay/basket/
+assets/replay/cleanup/
 assets/scenes/
 assets/video/foot_tracked_1080p.*
 assets/video/routine_feature_1080p.*
@@ -11,7 +17,10 @@ assets/video/long_routine_2x.mp4
 assets/video/hero_cart_kneel.*
 assets/video/method_*
 assets/video/subtasks_serve.*
-assets/video/wb_trash_2x.*
 assets/img/pretrain/wipe_*
 assets/img/figures/results.*
 assets/video/long_routine_8x.mp4
+assets/img/method/
+assets/video/oneshot_2x.*
+assets/video/subtasks_clean.*
+assets/video/tabletop_ego_basket_2x.*

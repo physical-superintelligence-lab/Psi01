@@ -1,33 +1,33 @@
-/* Sparse clip: the head camera over 4 s, 0.25 s apart; for the chosen Δt the four frames at Δt/4, …, Δt are picked
-   and become the model's input next to the current frame. Steps through 1, 2, 4 s until the reader picks one. */
+/* Sparse clip. The strip is the head camera over 4 s at 20 frames per second (81 frames). For the chosen Δt, the
+   window [t, t + Δt] is marked on the strip and only the frames at Δt/4, 2Δt/4, 3Δt/4 and Δt are taken: four frames,
+   generated as one latent, however long Δt is. Steps through 1, 2, 4 s until the reader picks one. */
 "use strict";
 (function () {
   const fig = document.getElementById("sparse");
   if (!fig) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const dense = [...fig.querySelectorAll(".dense img")];
-  const picked = [...fig.querySelectorAll(".picked img")];
+  const strip = fig.querySelector(".strip");
+  const band = fig.querySelector(".band"), ticks = [...fig.querySelectorAll(".tick")];
+  const picked = [...fig.querySelectorAll(".picked img")], counts = fig.querySelector(".counts");
   const buttons = [...fig.querySelectorAll(".stage-steps button")];
-  const DT = [1, 2, 4];
-  let index = 1, held = false;
+  const DT = [1, 2, 4], FPS = 20, SPAN = 4;
+  const file = (s) => `assets/img/sparse/f${String(s).replace(".", "p")}.jpg`;
+  let index = 0, held = false;
   function show(i) {
     index = i;
-    const step = DT[i];                                       // frames are 0.25 s apart, so Δt/4 is `step` frames
-    const take = [0, step, 2 * step, 3 * step, 4 * step];
-    dense.forEach((img, j) => {
-      img.classList.toggle("pick", take.includes(j) && j > 0);
-      img.classList.toggle("now", j === 0);
-      img.classList.toggle("out", j > 4 * step);
-    });
-    picked.forEach((img, k) => { img.src = dense[take[k]].src; });
+    const dt = DT[i], frac = (s) => `${(s / SPAN) * 100}%`;
+    band.style.width = frac(dt);
+    ticks.forEach((t, k) => { t.style.left = frac(((k + 1) * dt) / 4); });
+    picked.forEach((img, k) => { img.src = file(k === 0 ? 0 : (k * dt) / 4); });
+    counts.innerHTML = `<b>${dt * FPS} frames</b> in [<i>t</i>, <i>t</i> + ${dt} s] → <b>4 taken</b>, one every ${dt / 4} s`;
     buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
-    fig.style.setProperty("--span", `${(4 * step) / 16 * 100}%`);
+    strip.style.setProperty("--dt", frac(dt));
   }
   buttons.forEach((b, i) => {
     for (const e of ["pointerenter", "focus", "click"]) b.addEventListener(e, () => { held = true; show(i); });
   });
   let visible = false;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fig);
-  setInterval(() => { if (!held && !reduce && visible) show((index + 1) % 3); }, 2600);
-  show(1);
+  setInterval(() => { if (!held && !reduce && visible) show((index + 1) % 3); }, 2800);
+  show(0);
 })();
