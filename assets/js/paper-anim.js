@@ -216,7 +216,37 @@
       };
     },
   };
-  figure(document.getElementById("paper-wm"), F.wm, { ...WM, viewBox: "25 84 700 280", setup: null, prepare: (svg) => recolor(svg, STAGE_A) });
+  /* On the page the model's output goes under Cosmos3-Nano instead of to its right: ẑ1 → VAE (down) → Î(t+Δt) (left).
+     The strip becomes narrower and taller, about as tall as the sparse-clip widget beside it. */
+  function wmOutputBelow(svg) {
+    const at = (sel, test) => [...svg.querySelectorAll(sel)].filter(test);
+    const num = (n, a) => parseFloat(n.getAttribute(a));
+    const move = (nodes, dx, dy) => nodes.forEach((n) => n.setAttribute("transform", `translate(${dx} ${dy})`));
+    // the panel's own background: transparent on the page
+    at("rect", (n) => num(n, "width") === 700 && num(n, "height") === 800).forEach((n) => n.remove());
+    // insets ① and ② below the pipeline (y ≥ 375) would now show at the bottom of the strip: the page draws them
+    // separately (the sparse-clip widget), so they go. Done before anything is moved, while every part is untransformed.
+    for (const n of [...svg.children]) {
+      if (n.tagName === "defs" || n.hasAttribute("transform")) continue;
+      if (n.getBBox().y >= 375) n.remove();
+    }
+    // the old arrows ẑ1 → VAE and VAE → image
+    at("polyline", (n) => /^576\.0,275\.0|^652\.0,256\.0/.test(n.getAttribute("points"))).forEach((n) => n.remove());
+    // VAE box and its label
+    move(at("rect, text", (n) => num(n, "x") === (n.tagName === "rect" ? 630 : 652)), -107, 124);
+    // the predicted image, its frame and its Î label
+    const IX = 380, IY = 370;
+    move(at("rect, image", (n) => Math.abs(num(n, "x") - 601) < 1.5 && Math.abs(num(n, "y") - 177.5) < 1.5), IX - 601, IY - 177);
+    move(at("image", (n) => Math.abs(num(n, "x") - 628.9) < .2), IX - 628.9 - 54, IY - 147.5 + 16);
+    const line = (points) => mk("polyline", { points, fill: "none", stroke: "#326D9D", "stroke-width": 1.8, "stroke-linejoin": "round", "stroke-linecap": "round", "marker-end": "url(#head-326D9D)" }, svg);
+    line("545.0,315.0 545.0,376.0");   // ẑ1 down, out of the tower, into the VAE
+    line("523.0,399.0 486.0,399.0");   // VAE → future image
+  }
+  figure(document.getElementById("paper-wm"), F.wm, {
+    ...WM, viewBox: "25 88 575 352", setup: null,
+    regions: WM.regions.map((r) => r.title === "Future image" ? { ...r, box: [332, 360, 242, 70] } : r),
+    prepare: (svg) => { wmOutputBelow(svg); recolor(svg, STAGE_A); },
+  });
 
   /* ------------------------------------------------------------------ (b) future-conditioned VLA */
   const VLA = {
