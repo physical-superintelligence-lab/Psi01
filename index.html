@@ -25,8 +25,8 @@
     <nav class="links" aria-label="Resources">
       <a class="todo" href="#" title="Link to be added"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6 8.5h5 M6 11.5h5"/></svg>Paper</a>
       <a class="todo" href="#" title="Link to be added"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5 M10.5 4.5 14 8l-3.5 3.5"/></svg>Code</a>
-      <a class="todo" href="#" title="Link to be added"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 5v6l-6 3.5L2 11V5z M2 5l6 3.5L14 5 M8 8.5v6"/></svg>Models</a>
-      <a class="todo" href="#" title="Link to be added"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.5" ry="2.2"/><path d="M2.5 4v8c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2V4 M2.5 8c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2"/></svg>Data</a>
+      <a href="https://huggingface.co/USC-PSI-Lab/psix-model/tree/main" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 5v6l-6 3.5L2 11V5z M2 5l6 3.5L14 5 M8 8.5v6"/></svg>Models</a>
+      <a href="https://huggingface.co/datasets/USC-PSI-Lab/psix-data" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.5" ry="2.2"/><path d="M2.5 4v8c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2V4 M2.5 8c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2"/></svg>Data</a>
       <a href="#citation"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 12c0-4.4 1.3-6.8 4-8 M8.9 12c0-4.4 1.3-6.8 4-8"/><circle cx="4.4" cy="11.4" r="1.8"/><circle cx="10.7" cy="11.4" r="1.8"/></svg>BibTeX</a>
     </nav>
     <p class="release">Code, models, data and subtask annotations are all open-source.</p>
@@ -59,7 +59,7 @@
   <p>Ψ<sub>0.1</sub> has three parts. The <b>predictor</b> turns the instruction and the current view into a picture of the near future. The <b>planner</b>, a VLA, turns the gap between the current view and that picture into actions. The <b>controller</b>, SONIC, executes them on the whole body. The predictor redraws its picture every 0.8 s, looking Δ<i>t</i> = 2.4 s ahead, and the planner always acts on the latest one.</p>
   <figure class="wide paper-fig fig-overview" id="paper-ov">
     <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Overview of Ψ0.1. The predictor's image world model turns the instruction and the observation, with a time horizon Δt and a subtask prompt, into a future image. The planner's VLM, pre-trained on human and humanoid frames to predict FAST action tokens between a current and a future frame, reads the observation, instruction and future image; its action expert, post-trained with flow matching on SONIC-encoded whole-body motion, outputs SONIC tokens. The SONIC controller executes them on the robot."></div></div>
-    <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
+    <div class="fig-bar"><p class="part-note" aria-live="polite"></p></div>
     <figcaption>Point at a part of the figure to see what it does.</figcaption>
   </figure>
 </section>
@@ -69,15 +69,15 @@
   <p>The planner learns to act toward a goal image before it ever controls a robot. We pre-train its vision-language model (VLM) on 829 hours of human egocentric video: given a frame and a later frame of the same video, it predicts the actions in between. A goal 1 s ahead needs 10 action steps and a goal 4 s ahead needs 40, so the VLM has to read the goal image to know how far to go.</p>
   <figure class="paper-fig strip" id="paper-pre">
     <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Pre-training: Qwen3-VL-2B reads the current image, the instruction and a future image of the same demonstration and writes the FAST action tokens in between, 10 tokens for a frame 1 s ahead and 40 for 4 s ahead."></div></div>
-    <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
+    <div class="fig-bar"><p class="part-note" aria-live="polite"></p></div>
     <figcaption>Point at any frame from <i>t</i> + 1 s to <i>t</i> + 4 s: the action sequence grows with it, 10 steps per second. Frames before <i>t</i> + 1 s are never used as goals.</figcaption>
   </figure>
   <h3>From human video to whole-body actions</h3>
-  <p>Next, the VLM is frozen, and an action expert learns to turn its features into SONIC motion tokens, on about 100 hours of humanoid demonstrations. On humanoid data, goal images drawn by the predictor replace the recorded ones half of the time, so the planner learns to work with imperfect goals. Finally, the action expert alone is fine-tuned on the target tasks.</p>
+  <p>Next, the VLM is frozen, and an action expert learns to turn its features into SONIC motion tokens, on about 100 hours of humanoid demonstrations. We built them by converting diverse humanoid datasets, <a href="https://humanoideveryday.github.io" target="_blank" rel="noopener">Humanoid Everyday</a>, <a href="https://psi-lab.ai/Psi0" target="_blank" rel="noopener">Ψ<sub>0</sub></a> and <a href="https://huggingface.co/unitreerobotics/collections" target="_blank" rel="noopener">UnifoLM</a>, into SONIC tokens, and the converted data is <a href="https://huggingface.co/datasets/USC-PSI-Lab/psix-data/tree/main/psix-humanoid" target="_blank" rel="noopener">open-source</a>.</p>
   <figure class="paper-fig strip" id="paper-post">
-    <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Post-training and fine-tuning: the pre-trained VLM is frozen; the MM-DiT action expert learns with flow matching to produce SONIC tokens, from 100 hours of humanoid demonstrations encoded by the SONIC encoder, and is then fine-tuned on the target tasks; the SONIC controller executes the tokens."></div></div>
-    <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
-    <figcaption>Stage 2 trains the action expert on whole-body data, and stage 3 fine-tunes it on the target tasks. The VLM stays frozen in both.</figcaption>
+    <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Post-training: the pre-trained VLM is frozen; the MM-DiT action expert learns with flow matching to produce SONIC tokens, from 100 hours of humanoid demonstrations encoded by the SONIC encoder; the SONIC controller executes the tokens."></div><video class="fig-video" src="assets/video/posttrain_montage.mp4" poster="assets/video/posttrain_montage.jpg" muted loop playsinline preload="none" data-autoplay aria-label="A montage of the humanoid demonstrations used for post-training"></video></div>
+    <div class="fig-bar"><p class="part-note" aria-live="polite"></p></div>
+    <figcaption>The action expert learns from 100 hours of humanoid demonstrations, encoded as SONIC tokens. The VLM stays frozen.</figcaption>
   </figure>
 
 
@@ -93,7 +93,7 @@
   <div class="wm-row">
     <figure class="paper-fig" id="paper-wm">
       <div class="paper-svg" role="img" aria-label="Cosmos3-Nano: the caption with the subtask and Δt goes to the frozen understanding tower; the current frame and the sampled future frames are encoded by the VAE; the generation tower denoises one future latent, placed in time by RoPE; the VAE decodes the future image."></div>
-      <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
+      <div class="fig-bar"><p class="part-note" aria-live="polite"></p></div>
       <figcaption>Only the generation tower of Cosmos3-Nano is fine-tuned.</figcaption>
     </figure>
     <figure class="sparse" id="sparse">
@@ -132,7 +132,6 @@
       <img class="gg-i" src="assets/img/steer/trash_dt2.0.png" alt="Predicted view, trash-can prompt, 2 s ahead.">
       <img class="gg-i" src="assets/img/steer/trash_dt4.0.png" alt="Predicted view, trash-can prompt, 4 s ahead.">
     </div>
-    <figcaption>Six predictions from one observation and one seed. The cart prompt is the one the robot executed.</figcaption>
   </figure>
 </section>
 
@@ -145,7 +144,7 @@
       <div class="sp-flow">
         <span class="sp-pill" data-k="in">image, instruction, memory</span>
         <svg class="sp-wire" viewBox="0 0 40 16" aria-hidden="true"><path d="M2 8H34"/><path class="hd" d="M32 3l7 5-7 5z"/><circle r="3.2" cy="8"/></svg>
-        <span class="sp-box" data-k="hp"><span>Subtask Predictor <i>ℋ</i><sub>φ</sub></span></span>
+        <span class="sp-box" data-k="hp"><span>Subtask Predictor <i class="m">H</i><sub><i>ϕ</i></sub></span></span>
         <svg class="sp-wire" viewBox="0 0 40 16" aria-hidden="true"><path d="M2 8H34"/><path class="hd" d="M32 3l7 5-7 5z"/><circle r="3.2" cy="8"/></svg>
         <span class="sp-pill sp-out" data-k="out"><span>continue / switch, next subtask</span></span>
       </div>
@@ -163,7 +162,7 @@
         <span class="sp-bar s3" data-k="b2">…</span>
       </div>
     </div>
-    <div class="fig-bar"><p class="part-note" aria-live="polite"></p><button class="fig-toggle" type="button">Pause</button></div>
+    <div class="fig-bar"><p class="part-note" aria-live="polite"></p></div>
     <figcaption>Point at a frame, a decision or a subtask.</figcaption>
   </figure>
   <h3>Decision by decision</h3>
@@ -195,18 +194,21 @@
 <section id="tasks">
   <h2>Tasks</h2>
   <figure class="wide">
-    <img class="figure-img" src="assets/img/figures/tasks.jpg" alt="Left: the five-task household routine with the robot at the key moment of each task. Right: tabletop and whole-body pick-and-place." width="2000" height="726">
-    <figcaption>Left: the five-task routine, with the robot at the key moment of each task. Right: tabletop pick-and-place, and whole-body pick-and-place, where the robot carries an object from the island to the trash can or the cart.</figcaption>
+    <img class="figure-img" src="assets/img/figures/tasks.jpg" alt="(a) Tabletop steering: pick and place purple or green grapes, or retract. (b) Whole-body steering: pick up the lion toy, then throw it into the trash bin or place it on the white cart. (c) Long-horizon loco-manipulation: the five-task household routine, with the robot outlined at the key moment of each task." width="2400" height="871">
   </figure>
+  <h3>Steering the order</h3>
   <div class="clips wide">
     <figure><video src="assets/video/tt_grapes_2x.mp4" poster="assets/video/tt_grapes_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Tabletop.</b> Purple grapes (unseen in training), then green grapes, into the white basket.</figcaption></figure>
+      <figcaption><b>Purple first.</b> Purple grapes, then green grapes, into the white basket.</figcaption></figure>
     <figure><video src="assets/video/tt_cornwater_2x.mp4" poster="assets/video/tt_cornwater_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Tabletop.</b> Water bottle, then yellow corn (unseen), into the white basket.</figcaption></figure>
+      <figcaption><b>Bottle first.</b> Water bottle, then yellow corn, into the white basket.</figcaption></figure>
+  </div>
+  <h3>Steering the destination</h3>
+  <div class="clips wide">
     <figure><video src="assets/video/wb_trash_2x.mp4" poster="assets/video/wb_trash_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Whole-body, trash can.</b> Yellow lion toy into the trash can, stepping on the pedal.</figcaption></figure>
+      <figcaption><b>Trash can.</b> Yellow lion toy into the trash can, stepping on the pedal.</figcaption></figure>
     <figure><video src="assets/video/wb_cart_2x.mp4" poster="assets/video/wb_cart_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Whole-body, cart.</b> Brown monkey toy (unseen) onto the white cart, kneeling.</figcaption></figure>
+      <figcaption><b>Cart.</b> Brown monkey toy onto the white cart, kneeling.</figcaption></figure>
   </div>
   <h3>Steering the routine</h3>
   <p>From the same moment after Task 2, the robot can be told to carry on or to skip ahead. Left, it continues with Task 3 and cleans the table. Right, it goes straight to Task 5 and collects the clothes, a transition learned from a single demonstration. Both at 2×.</p>
@@ -258,6 +260,17 @@
     <div class="scroll-x"><table><thead><tr><td></td><th colspan="3">VLM pre-training</th><th colspan="2">Planner</th><th colspan="2">Success</th></tr><tr><th>Row</th><th>VLM</th><th>Images</th><th>Action target</th><th>Future-image input</th><th>Humanoid post-training</th><th>Tabletop PnP</th><th>Whole-body PnP</th></tr></thead><tbody><tr><td>a</td><td>Ψ<sub>0</sub></td><td>Current only</td><td>Next action</td><td><span class="mark no" role="img" aria-label="no"></span></td><td><span class="mark no" role="img" aria-label="no"></span></td><td>3/20</td><td>4/20</td></tr><tr><td>b</td><td>Qwen3-VL</td><td>–</td><td>–</td><td><span class="mark yes" role="img" aria-label="yes"></span></td><td><span class="mark no" role="img" aria-label="no"></span></td><td>9/20</td><td>7/20</td></tr><tr><td>c</td><td>Ψ<sub>0</sub></td><td>Current only</td><td>Next action</td><td><span class="mark yes" role="img" aria-label="yes"></span></td><td><span class="mark no" role="img" aria-label="no"></span></td><td>11/20</td><td>9/20</td></tr><tr><td>d</td><td>Ours</td><td>Current, future</td><td>Fixed-length</td><td><span class="mark yes" role="img" aria-label="yes"></span></td><td><span class="mark no" role="img" aria-label="no"></span></td><td>10/20</td><td>9/20</td></tr><tr><td>e</td><td>Ours</td><td>Current, future</td><td>Variable-length</td><td><span class="mark yes" role="img" aria-label="yes"></span></td><td><span class="mark no" role="img" aria-label="no"></span></td><td>14/20</td><td>13/20</td></tr><tr><td>f</td><td>Ours</td><td>Current, future</td><td>Variable-length</td><td><span class="mark yes" role="img" aria-label="yes"></span></td><td><span class="mark yes" role="img" aria-label="yes"></span></td><td>15/20</td><td>16/20</td></tr></tbody></table></div>
     <figcaption>Successful trials out of 20 (10 in-domain, 10 novel). Adding the future image helps most (a → c), followed by pre-training on variable-length actions (d → e). Row (f) is the full model.</figcaption>
   </figure>
+
+  <h3>Does the pre-trained VLM read the future image?</h3>
+  <p>From one current view, we give each pre-trained VLM two future images, one for each object, decode its action tokens into wrist motion and draw it on the current view. None of these scenes was seen in pre-training.</p>
+  <figure class="vsteer" id="vlm-steer">
+    <div class="vs-scenes" role="group" aria-label="Scene"></div>
+    <div class="vs-body">
+      <div class="vs-goals" role="group" aria-label="Future image"><p class="vs-head">Future image</p></div>
+      <div class="vs-panels"></div>
+    </div>
+    <figcaption>✓ / ✗: whether the hand that moves is the one the future image asks for. Point at a future image to see its motion.</figcaption>
+  </figure>
 </section>
 
 
@@ -287,6 +300,8 @@
 
 <script src="assets/js/main.js"></script>
 <script src="assets/js/results.js"></script>
+<script src="assets/js/vlm-steer-data.js"></script>
+<script src="assets/js/vlm-steer.js"></script>
 <script src="assets/js/paper-figs.js"></script>
 <script src="assets/js/paper-anim.js"></script>
 <script src="assets/js/subtask-fig.js"></script>

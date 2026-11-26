@@ -7,7 +7,7 @@
   if (!fig) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (k) => fig.querySelector(`[data-k="${k}"]`);
-  const note = fig.querySelector(".part-note"), idle = "", toggle = fig.querySelector(".fig-toggle");
+  const note = fig.querySelector(".part-note"), idle = "";
   const out = fig.querySelector(".sp-out > span");
   const SUB = ["Pick up the purple grapes", "Walk towards the trash can / white cart"];
   const moments = [
@@ -61,8 +61,5 @@
   let running = !reduce, visible = false;
   setInterval(() => { if (running && visible && !held) { step = (step + 1) % 4; moment(step); } }, 2200);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fig);
-  const sync = () => { fig.classList.toggle("paused", !running); toggle.textContent = running ? "Pause" : "Play"; };
-  toggle.addEventListener("click", () => { running = !running; sync(); });
-  sync();
   moment(0);
 })();

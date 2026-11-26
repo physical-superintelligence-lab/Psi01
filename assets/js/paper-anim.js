@@ -12,14 +12,21 @@
     return n;
   };
 
+  // the paper's Figure 2 now uses one colour per panel for its numbered stages: (a) indigo, (b) orange
+  const STAGE_A = { "#2FA7C4": "#4E63C6", "#17A2B8": "#4E63C6" }, STAGE_B = { "#F2CA16": "#F29925", "#E6534B": "#F29925" };
+  const recolor = (svg, map) => svg.querySelectorAll("[fill], [stroke]").forEach((n) => {
+    for (const a of ["fill", "stroke"]) { const v = (n.getAttribute(a) || "").toUpperCase(); if (map[v]) n.setAttribute(a, map[v]); }
+  });
+
   function figure(fig, svgText, spec) {
     const holder = fig.querySelector(".paper-svg");
     holder.innerHTML = svgText;
     const svg = holder.querySelector("svg");
     svg.removeAttribute("width"); svg.removeAttribute("height");
     if (spec.viewBox) svg.setAttribute("viewBox", spec.viewBox);   // one strip of a larger drawing
+    if (spec.prepare) spec.prepare(svg);
     const [vx, vy, vw, vh] = svg.getAttribute("viewBox").split(/\s+/).map(Number);
-    const note = fig.querySelector(".part-note"), idle = "", toggle = fig.querySelector(".fig-toggle");
+    const note = fig.querySelector(".part-note"), idle = "";
 
     // connectors: the drawing's own lines, or a line added next to one so it shares its position
     const wires = [];
@@ -37,18 +44,72 @@
       }
     }
 
+    // with spec.zoom the drawing (and its moving dots) goes into one group, so a magnified live copy of it can be shown
+    let art = null;
+    if (spec.zoom) {
+      art = mk("g", { id: `art-${fig.id}` });
+      while (svg.firstChild) art.appendChild(svg.firstChild);
+      svg.appendChild(art);
+      // the svg itself may overflow (so a magnified part can reach past its edge); the drawing stays cut to the view
+      const vc = mk("clipPath", { id: `vc-${fig.id}` }, svg);
+      mk("rect", { x: vx, y: vy, width: vw, height: vh }, vc);
+      art.setAttribute("clip-path", `url(#vc-${fig.id})`);
+    }
+
     // spotlight: everything but the part under the pointer recedes behind a veil
     const layer = mk("g", { class: "spot" }, svg);
     const veil = mk("path", { class: "veil", "fill-rule": "evenodd" }, layer);
-    const ring = mk("rect", { class: "ring", rx: 10 }, layer);
+    if (art) veil.setAttribute("clip-path", `url(#vc-${fig.id})`);
+    let ring = mk("rect", { class: "ring", rx: 10 }, layer);
     const hits = mk("g", { class: "hits" }, svg);
     let pinned = null;
+
+    // zoom: the focused part, cut out of the live copy, grows in place above the veil and shrinks back when left.
+    // The hit areas stay where the parts are drawn, so the pointer never chases the magnified copy.
+    const zoom = art && (() => {
+      const g = mk("g", { class: "zoom" }, layer);
+      const clip = mk("rect", { rx: 12 }, mk("clipPath", { id: `zc-${fig.id}` }, g));
+      const bg = mk("rect", { class: "zoom-bg", rx: 12 }, g);
+      mk("use", { href: `#art-${fig.id}`, "clip-path": `url(#zc-${fig.id})` }, g);
+      g.appendChild(ring);
+      let e = 0, goal = 0, raf = 0, o = [0, 0], c = [0, 0], k = 1;
+      const apply = () => {
+        const q = 1 - Math.pow(1 - e, 3), sc = 1 + (k - 1) * q;
+        g.setAttribute("transform", `translate(${o[0] + (c[0] - o[0]) * q} ${o[1] + (c[1] - o[1]) * q}) scale(${sc}) translate(${-o[0]} ${-o[1]})`);
+        g.classList.toggle("on", e > 0);
+      };
+      // grow in 280 ms, shrink in 220 ms, eased (cubic out)
+      let prev = 0;
+      const run = (n) => {
+        const dt = prev ? n - prev : 16; prev = n;
+        e = goal ? Math.min(1, e + dt / 280) : Math.max(0, e - dt / 220);
+        apply();
+        if ((goal && e < 1) || (!goal && e > 0)) raf = requestAnimationFrame(run); else prev = 0;
+      };
+      const start = () => { cancelAnimationFrame(raf); prev = 0; raf = requestAnimationFrame(run); };
+      return {
+        to(box) {
+          const [x, y, w, h] = box;
+          for (const r of [clip, bg]) for (const [a, v] of Object.entries({ x, y, width: w, height: h })) r.setAttribute(a, v);
+          o = [x + w / 2, y + h / 2];
+          k = Math.max(1.06, Math.min(1.35, (vw * 0.96) / w, (vh * 1.12) / h));
+          const hw = (w * k) / 2, hh = (h * k) / 2, over = vh * 0.06;
+          c = [hw * 2 < vw ? Math.min(Math.max(o[0], vx + hw + 4), vx + vw - hw - 4) : o[0],
+               Math.min(Math.max(o[1], vy + hh - over), vy + vh - hh + over)];
+          e = 0; goal = 1;
+          if (reduce) { e = 1; apply(); } else { apply(); start(); }
+        },
+        away() { goal = 0; if (reduce) { e = 0; apply(); } else start(); },
+      };
+    })();
     function show(r) {
       r = r || pinned;
       fig.classList.toggle("has-focus", !!r);
+      fig.dataset.focus = r ? r.title : "";
       note.classList.toggle("on", !!r);
-      if (!r) { note.innerHTML = idle; return; }
+      if (!r) { note.innerHTML = idle; if (zoom) zoom.away(); return; }
       const [x, y, w, h] = r.box, p = spec.pad || 6;
+      if (zoom) zoom.to([x - p, y - p, w + 2 * p, h + 2 * p]);
       veil.setAttribute("d", `M${vx - 20} ${vy - 20}h${vw + 40}v${vh + 40}h${-vw - 40}z M${x - p} ${y - p}v${h + 2 * p}h${w + 2 * p}v${-h - 2 * p}z`);
       for (const [k, v] of Object.entries({ x: x - p, y: y - p, width: w + 2 * p, height: h + 2 * p })) ring.setAttribute(k, v);
       note.innerHTML = `<b>${r.title}</b> ${r.note}`;
@@ -59,8 +120,15 @@
       const hit = mk("rect", { x, y, width: w, height: h, class: "hit" }, hits);
       hit.addEventListener("pointerenter", () => show(r));
       hit.addEventListener("pointerleave", () => show(null));
-      hit.addEventListener("click", () => { pinned = pinned === r ? null : r; show(r); });
+      // with a mouse the spotlight follows the pointer only; a tap (no hover on touch screens) holds it
+      hit.addEventListener("click", () => { if (lastPointer === "mouse") return; pinned = pinned === r ? null : r; show(r); });
     }
+    // a held part lets go on a tap anywhere else, or on Escape
+    let lastPointer = "mouse";
+    document.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType || "mouse"; }, true);
+    const release = () => { if (pinned) { pinned = null; show(null); } };
+    document.addEventListener("click", (e) => { if (!hits.contains(e.target)) release(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") release(); });
 
     // one clock for everything that moves; it stops while the figure is off screen or paused
     let running = !reduce, visible = false, last = 0, t = 0;
@@ -81,9 +149,6 @@
     }
     requestAnimationFrame(frame);
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; last = 0; }).observe(svg);
-    const sync = () => { fig.classList.toggle("paused", !running); toggle.textContent = running ? "Pause" : "Play"; toggle.setAttribute("aria-pressed", String(!running)); };
-    toggle.addEventListener("click", () => { running = !running; sync(); });
-    sync();
     if (reduce && tick) tick(1e6);
   }
 
@@ -93,31 +158,32 @@
   /* ------------------------------------------------------------------ Figure 1, top row: the overview */
   const BLUE = "#2F6DB3", GREY = "#8B9196", ORANGE = "#D97B22", RUST = "#C0661A", GREEN = "#2E9A6E";
   figure(document.getElementById("paper-ov"), F.overview, {
-    r: 6, pad: 8, viewBox: "10 12 1962 484",
+    r: 6, pad: 8, viewBox: "10 12 1962 484", zoom: true,
+    // coordinates of the paper's current Figure 1 (overleaf-psix/figures/pipeline_psi01.pdf, module headers aligned)
     wires: [
-      { d: "M214 248 H240", color: GREY },
-      { d: "M301 160 V202", color: BLUE }, { d: "M444 166 V202", color: BLUE },
-      { d: "M402 312 V338", color: BLUE },
-      { d: "M482 386 H576 V298 H640", color: BLUE, speed: 0.8 },
-      { d: "M228 412 V474 H596 V316 H640", color: GREY, speed: 0.8 },
-      { d: "M858 150 V172", color: GREY }, { d: "M1040 150 V172", color: GREY },
-      { d: "M858 272 V244", color: ORANGE }, { d: "M1040 272 V244", color: ORANGE },
-      { d: "M822 342 V324", color: GREY }, { d: "M934 342 V324", color: GREY }, { d: "M1046 342 V324", color: GREY }, { d: "M1200 342 V324", color: GREY },
-      { d: "M1292 297 H1314 V356 H1398", color: RUST, speed: 0.8 },
-      { d: "M1432 348 V326", color: RUST }, { d: "M1560 348 V326", color: RUST }, { d: "M1651 348 V326", color: RUST },
-      { d: "M1395 272 V246", color: RUST },
-      { d: "M1545 228 H1782", color: RUST },
-      { d: "M1885 284 V306", color: GREEN },
+      { d: "M222 248 H241", color: GREY },
+      { d: "M302 136 V174", color: BLUE }, { d: "M445 140 V174", color: BLUE },
+      { d: "M403 288 V340", color: BLUE },
+      { d: "M483 388 H577 V298 H640", color: BLUE, speed: 0.8 },
+      { d: "M227 405 V476 H595 V314 H640", color: GREY, speed: 0.8 },
+      { d: "M858 148 V169", color: GREY }, { d: "M1039 142 V169", color: GREY },
+      { d: "M858 272 V244", color: ORANGE }, { d: "M1039 272 V244", color: ORANGE },
+      { d: "M821 354 V326", color: GREY }, { d: "M934 354 V326", color: GREY }, { d: "M1046 354 V326", color: GREY }, { d: "M1200 352 V326", color: GREY },
+      { d: "M1291 298 H1315 V357 H1398", color: RUST, speed: 0.8 },
+      { d: "M1432 348 V326", color: RUST }, { d: "M1561 348 V326", color: RUST }, { d: "M1651 348 V326", color: RUST },
+      { d: "M1451 270 V231", color: RUST },
+      { d: "M1545 199 H1782", color: RUST },
+      { d: "M1868 262 V280", color: GREEN },
     ],
     regions: [
-      { box: [610, 15, 1130, 470], title: "Planner", note: "A VLM that reads the current image, the instruction and the future image, and an action expert that turns its features into whole-body actions." },
-      { box: [12, 55, 206, 350], title: "Instruction and observation", note: "The task as the user states it, and the current image of the head camera." },
-      { box: [240, 66, 326, 410], title: "Predictor", note: "Turns the instruction into a picture of what the head camera should see Δt from now. A subtask predictor picks the prompt of the current step; the image world model draws the future image." },
-      { box: [253, 203, 298, 110], title: "Image world model", note: "Cosmos3-Nano, fine-tuned. It takes the observation, the subtask prompt and Δt, and generates the future image." },
-      { box: [325, 338, 158, 128], title: "Future image", note: "The short-term visual goal. It is redrawn every 0.8 s; the planner always acts on the latest one." },
-      { box: [626, 86, 682, 388], title: "Pre-training", note: "The VLM learns to predict the FAST action tokens between a current frame and a future frame, 1 to 4 s ahead, on human and humanoid demonstrations. A farther frame means a longer sequence: 10 steps for 1 s, 40 for 4 s." },
-      { box: [1322, 86, 400, 388], title: "Post-training", note: "With the VLM frozen, the action expert (MM-DiT) learns with flow matching to generate SONIC motion tokens from the VLM features, the robot state and noise." },
-      { box: [1766, 66, 212, 420], title: "Controller", note: "SONIC decodes each motion token into targets for the 29 body joints of the G1, so kneeling, bending and stepping come from the same token." },
+      { box: [611, 18, 1127, 466], title: "Planner", note: "A VLM that reads the current image, the instruction and the future image, and an action expert that turns its features into whole-body actions." },
+      { box: [12, 30, 210, 375], title: "Instruction and observation", note: "The task as the user states it, and the current image of the head camera." },
+      { box: [240, 18, 326, 452], title: "Predictor", note: "Turns the instruction into a picture of what the head camera should see Δt from now. A subtask predictor picks the prompt of the current step; the image world model draws the future image." },
+      { box: [254, 179, 297, 107], title: "Image world model", note: "Cosmos3-Nano, fine-tuned. It takes the observation, the subtask prompt and Δt, and generates the future image." },
+      { box: [325, 338, 158, 130], title: "Future image", note: "The short-term visual goal. It is redrawn every 0.8 s; the planner always acts on the latest one." },
+      { box: [627, 84, 680, 390], title: "Pre-training", note: "The VLM learns to predict the FAST action tokens between a current frame and a future frame, 1 to 4 s ahead, on human and humanoid demonstrations. A farther frame means a longer sequence: 10 steps for 1 s, 40 for 4 s." },
+      { box: [1323, 84, 399, 390], title: "Post-training", note: "With the VLM frozen, the action expert (MM-DiT) learns with flow matching to generate SONIC motion tokens from the VLM features, the robot state and noise." },
+      { box: [1768, 18, 196, 466], title: "Controller", note: "SONIC decodes each motion token into targets for the 29 body joints of the G1, so kneeling, bending and stepping come from the same token." },
     ],
   });
 
@@ -150,7 +216,7 @@
       };
     },
   };
-  figure(document.getElementById("paper-wm"), F.wm, { ...WM, viewBox: "25 84 700 280", setup: null });
+  figure(document.getElementById("paper-wm"), F.wm, { ...WM, viewBox: "25 84 700 280", setup: null, prepare: (svg) => recolor(svg, STAGE_A) });
 
   /* ------------------------------------------------------------------ (b) future-conditioned VLA */
   const VLA = {
@@ -258,8 +324,96 @@
       };
     },
   };
-  figure(document.getElementById("paper-pre"), F.vla, { ...VLA, viewBox: "712 172 852 338" });
-  figure(document.getElementById("paper-post"), F.vla, { ...VLA, viewBox: "712 512 852 393", setup: null });
+  const STUB = 'path[d^="M845 502 V512"]';   // the arrow from stage 1 down to the pre-trained VLM, cut off by this strip
+  figure(document.getElementById("paper-pre"), F.vla, {
+    ...VLA, viewBox: "712 172 852 347",
+    wires: VLA.wires.filter((w) => w.sel !== STUB),
+    regions: VLA.regions.map((r) => ({ ...r, title: r.title.replace(/^① /, "") })),
+    prepare(svg) {
+      // no ① badge: the frame's own rounded corner shows instead
+      svg.querySelector('circle[cx="725"][cy="193"]')?.remove();
+      svg.querySelector('text[x="725"][y="200.5"]')?.remove();
+      svg.querySelector(STUB)?.remove();
+      svg.querySelector('path[d="M840 512 L845 521 L850 512 Z"]')?.remove();
+      // the token row's backdrop covers the inner half of the frame's bottom edge; draw the frame on top,
+      // with its bottom edge 10 units lower so it clears the a(t:t+1 s) label
+      const frame = svg.querySelector('path[stroke="#F2CA16"][stroke-width="5.5"]');
+      if (frame) {
+        frame.setAttribute("d", frame.getAttribute("d").replace("V488 Q725 502 739 502 H1541 Q1555 502 1555 488", "V498 Q725 512 739 512 H1541 Q1555 512 1555 498"));
+        svg.appendChild(frame);
+      }
+      recolor(svg, STAGE_B);
+    },
+  });
+  /* Stage 2 alone: no badges, no stage 3, and the panel filled by a looping montage of the demonstrations in place of
+     the thumbnails, the SONIC encoder and the caption. The stage-2 panel sits in a group shifted by (0, -56), so its
+     coordinates below are the drawing's own. */
+  const POST_VB = [712, 512, 852, 629];
+  const VID = { x: 750, y: 734, w: 776, h: 436.5 };        // fills the stage-2 panel, 16:9
+  figure(document.getElementById("paper-post"), F.vla, {
+    ...VLA, viewBox: POST_VB.join(" "), setup: null,
+    wires: [
+      ...VLA.wires.filter((w) => ![STUB, 'path[d^="M1430 686"]', 'path[d^="M1011 686"]', 'path[d^="M1180 918"]', 'path[d^="M1234 830 V799"]',
+        'path[d^="M945 603 H971"]', 'path[d^="M1345 603 H1437"]'].includes(w.sel)),
+      { sel: 'path[d^="M915 603"]', d: "M915 603 H973" },
+      { sel: 'path[d^="M1300 603"]' },
+      { sel: 'path[d^="M1137.5 682"]' },
+    ],
+    regions: VLA.regions.filter((r) => !r.title.startsWith("③")).map((r) => ({ ...r, ...({
+      "② Whole-body post-training": { title: "Whole-body post-training", box: [732, 655, 811, 476] },
+      "Pre-trained VLM": { box: [745, 521, 170, 98] },
+      "Action expert": { box: [975, 521, 325, 98] },
+      "SONIC controller": { box: [1300, 525, 247, 90] },
+    })[r.title] })),
+    prepare(svg) {
+      const $ = (s) => svg.querySelector(s), drop = (s) => svg.querySelectorAll(s).forEach((n) => n.remove());
+      // the cut-off arrow from stage 1, both badges, all of stage 3 and its arrow
+      drop(`${STUB}, path[d="M840 512 L845 521 L850 512 Z"]`);
+      drop('circle[cx="735"][cy="714"], text[x="735"][y="721.5"], circle[cx="1320"][cy="714"], text[x="1320"][y="721.5"]');
+      drop('path[stroke="#E6534B"], text[x="1430.0"][y="720"], path[d="M1225 662 L1230 653 L1235 662 Z"], image[x="1330"], image[x="1431"]');
+      // inside stage 2: the thumbnails, the caption, and the SONIC encoder with its tokens and arrows
+      drop('image[width="70"], text[x="965"][y="945"]');
+      drop('path[d^="M1180 918"], path[d="M1229 892 L1234 883 L1239 892 Z"], path[d^="M1205 830"], text[x="1234"], path[d^="M1234 830 V799"], path[d="M1229 799 L1234 790 L1239 799 Z"], rect[y="778"][height="12"]');
+      // the stage-2 panel spans the full width, tall enough for the video; its title and arrow move to the centre
+      const frame = $('path[stroke="#F29925"][stroke-width="5.5"]');
+      const B = VID.y + VID.h + 13.5;
+      frame.setAttribute("d", `M1026.5 714 H749 Q735 714 735 728 V${B - 14} Q735 ${B} 749 ${B} H1526 Q1540 ${B} 1540 ${B - 14} V728 Q1540 714 1526 714 H1248.5`);
+      $('text[x="1011.0"][y="720"]').setAttribute("x", "1137.5");
+      $('path[d^="M1011 686"]').setAttribute("d", "M1137.5 682 V662");
+      $('path[d="M1130 662 L1135 653 L1140 662 Z"]').setAttribute("d", "M1132.5 662 L1137.5 653 L1142.5 662 Z");
+      // The top row re-spaced so that the action expert's centre, 1137.5, sits over the panel's centre and the arrow
+      // meets it in the middle: a narrower VLM box (200 → 170) and shorter arrow (75 → 60) on the left, a longer
+      // arrow (100 → 120) and a wider controller box (100 → 125) on the right.
+      const moveX = (sel, dx) => svg.querySelectorAll(sel).forEach((n) => {
+        if (n.hasAttribute("x")) n.setAttribute("x", Number(n.getAttribute("x")) + dx);
+        else n.setAttribute("transform", `translate(${dx} 0)`);
+      });
+      const setD = (from, to) => $(`path[d="${from}"]`).setAttribute("d", to);
+      $('rect[x="745"][y="555"]').setAttribute("width", 170);
+      moveX('path[stroke="#4D9FC6"], text[x="845"][y="606"], text[x="845"][y="635"]', -15);
+      setD("M945 603 H971", "M915 603 H937");
+      setD("M977 597 L970 609", "M943 597 L936 609");
+      setD("M984 597 L977 609", "M950 597 L943 609");
+      setD("M985 603 H1012", "M951 603 H967");
+      setD("M1012 598.5 L1020 603 L1012 607.5 Z", "M967 598.5 L975 603 L967 607.5 Z");
+      moveX('rect[x="1020"][y="555"], text[x="1182.5"], text[x="1080"][y="644"], text[x="1281"][y="644"], rect[y="617"][width="11"]', -45);
+      setD("M1345 603 H1437", "M1300 603 H1412");
+      setD("M1437 598.5 L1445 603 L1437 607.5 Z", "M1412 598.5 L1420 603 L1412 607.5 Z");
+      moveX('text[x="1395"][y="588"], rect[y="614"][width="9"], svg[x="1366.5"]', -35);
+      const ctl = $('rect[x="1445"][y="564"]');
+      ctl.setAttribute("x", 1420); ctl.setAttribute("width", 125);
+      moveX('text[x="1495"]', -12.5);
+      // the video lies over the drawing, at the panel's place; the spotlight dims it like the rest (CSS)
+      const fig = svg.closest("figure"), video = fig.querySelector(".fig-video"), [vx, vy, vw, vh] = POST_VB, shift = 56;
+      if (video) {
+        Object.assign(video.style, {
+          left: `${((VID.x - vx) / vw) * 100}%`, top: `${((VID.y - shift - vy) / vh) * 100}%`,
+          width: `${(VID.w / vw) * 100}%`, height: `${(VID.h / vh) * 100}%`,
+        });
+        svg.parentNode.appendChild(video);
+      }
+    },
+  });
   /* ------------------------------------------------------------------ Figure 1, bottom row */
   const SLATE = "#2B67AA";
 })();

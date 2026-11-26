@@ -1,7 +1,8 @@
 """Build the two training figures of the paper as inline SVG for the website (assets/js/paper-figs.js).
 
 Sources (read only), in ~/Code/Psi-0.1-paperwriting/:
-  fig_main/fig_main_v4.pdf      Figure 1, top row: the overview (converted to SVG with pdftocairo)
+  (Figure 1, the overview, now comes from the paper: ~/Unitree_Robotics/overleaf-psix/figures/pipeline_psi01.pdf,
+   the version with the module headers aligned; converted to SVG with pdftocairo)
 In TrainFig/:
   figure3_training_v33.html     panel (a), the time-conditioned image world model, fully vector
   figure3_training_current.svg  panel (b), the future-conditioned VLA, vector; v33 shows it as a raster with a
@@ -87,7 +88,7 @@ def overview():
     """Figure 1, whole. The page shows its top row as the overview and its two bottom panels as separate figures.
     pdftocairo keeps every picture once in <defs> and places it with <use>; each is re-encoded at twice its largest
     drawn width."""
-    pdf = os.path.expanduser("~/Code/Psi-0.1-paperwriting/fig_main/fig_main_v4.pdf")
+    pdf = os.path.expanduser("~/Unitree_Robotics/overleaf-psix/figures/pipeline_psi01.pdf")
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["pdftocairo", "-svg", pdf, f"{tmp}/m.svg"], check=True)
         s = open(f"{tmp}/m.svg").read()
@@ -111,7 +112,7 @@ def overview():
             return m.group(0).replace(href, uri).replace("<image ", '<image preserveAspectRatio="none" ', 1)
         s = re.sub(r'<image id="(source-\d+)" x="0" y="0" width="([\d.]+)" height="[\d.]+"[^>]*/>', img, s)
     s = re.sub(r"<\?xml[^>]*>", "", s)
-    s = re.sub(r'width="1980pt" height="930pt" viewBox="0 0 1980 930"', 'viewBox="0 0 1980 930" id="fig1"', s, count=1)
+    s = re.sub(r'width="1980(?:pt)?" height="930(?:pt)?" viewBox="0 0 1980 930"', 'viewBox="0 0 1980 930" id="fig1"', s, count=1)
     return s
 
 a, overlay, labels = panel_a()

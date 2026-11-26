@@ -1220,14 +1220,14 @@ main figcaption { color: var(--muted); font-size: .86rem; margin-top: 8px; }
 .dense { display: grid; grid-template-columns: repeat(17, 1fr); gap: 2px; position: relative; }
 .dense img { width: 100%; height: 46px; object-fit: cover; border-radius: 2px; outline: 2px solid transparent; outline-offset: -2px; opacity: .55; transition: opacity .3s, outline-color .3s; }
 .dense img.now { opacity: 1; outline-color: #667782; }
-.dense img.pick { opacity: 1; outline-color: #17A2B8; }
+.dense img.pick { opacity: 1; outline-color: #4E63C6; }
 .dense img.out { opacity: .18; }
 .dense-axis { position: relative; height: 20px; margin: 4px 0 14px; font: .72rem/1 var(--ui); color: var(--muted); border-top: 1px solid var(--sep); }
 .dense-axis span { position: absolute; top: 5px; transform: translateX(-50%); }
 .dense-axis span:first-child { transform: none; } .dense-axis span:last-child { transform: translateX(-100%); }
 .picked { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .picked figure { margin: 0; text-align: center; }
-.picked img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 4px; border: 2px solid #17A2B8; display: block; }
+.picked img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 4px; border: 2px solid #4E63C6; display: block; }
 .picked .now img { border-color: #667782; }
 .picked figcaption { margin-top: 3px; font-size: .78rem; color: var(--ink-2); }
 .latents { display: grid; grid-template-columns: 1fr 4fr; gap: 8px; margin-top: 8px; font: 500 .74rem/1 var(--ui); text-align: center; }
@@ -1269,8 +1269,8 @@ main figcaption { color: var(--muted); font-size: .86rem; margin-top: 8px; }
 /* ================= Sparse clip: dense strip, the window, the four taken frames ================= */
 .sparse .strip { position: relative; height: 60px; border-radius: 4px; background: url(../img/sparse/strip.jpg) 0 0 / 100% 100% no-repeat; }
 .sparse .strip::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--dt, 25%); right: 0; background: rgb(255 255 255 / .72); transition: left .6s var(--ease); }
-.sparse .band { position: absolute; top: -5px; bottom: -5px; left: 0; width: 25%; border: 2px solid #17A2B8; border-radius: 5px; background: rgb(23 162 184 / .08); transition: width .6s var(--ease); z-index: 1; }
-.sparse .tick { position: absolute; top: -12px; bottom: -12px; width: 6px; margin-left: -3px; border-radius: 3px; background: #17A2B8; box-shadow: 0 0 0 2px #fff; z-index: 2; transition: left .6s var(--ease); }
+.sparse .band { position: absolute; top: -5px; bottom: -5px; left: 0; width: 25%; border: 2px solid #4E63C6; border-radius: 5px; background: rgb(78 99 198 / .08); transition: width .6s var(--ease); z-index: 1; }
+.sparse .tick { position: absolute; top: -12px; bottom: -12px; width: 6px; margin-left: -3px; border-radius: 3px; background: #4E63C6; box-shadow: 0 0 0 2px #fff; z-index: 2; transition: left .6s var(--ease); }
 .sparse .tick.now { left: 0 !important; margin-left: 0; background: #667782; }
 .sparse .dense-axis { margin-top: 14px; }
 .sparse .counts { margin: 0 0 10px; font: .82rem/1.4 var(--ui); color: var(--ink-2); }
@@ -1352,3 +1352,78 @@ main .tldr .tldr-box p b { color: var(--predictor-ink); }
 main .tldr .tldr-box .open { margin-top: 14px; padding-top: 14px; font-size: 1.12rem; color: var(--ink); }
 main .tldr .tldr-box .open b { display: inline; font-size: inherit; color: var(--predictor-ink); }
 main .tldr .tldr-box .open:only-child { margin: 0; padding: 0; border: 0; }
+
+/* the post-training strip: a looping montage laid over the drawing, at the place of the stage-2 thumbnails */
+.paper-fig .paper-svg { position: relative; }
+.paper-fig .fig-video { position: absolute; display: block; object-fit: cover; border-radius: 4px; background: #111; pointer-events: none; transition: opacity .3s var(--ease); }
+.paper-fig.has-focus:not([data-focus="Whole-body post-training"]) .fig-video { opacity: .28; }
+
+/* Results: does the pre-trained VLM read the future image? (assets/js/vlm-steer.js) */
+.vsteer { --vs-L: #C8374F; --vs-R: #2B67AA; --vs-no: #9a9ea3; margin: 22px 0 10px; }
+.vs-scenes { display: grid; grid-template-columns: repeat(6, minmax(0, 112px)); gap: 8px; margin-bottom: 16px; }
+.vs-scene { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 7px; overflow: hidden; aspect-ratio: 320 / 175; opacity: .5; outline: 2px solid transparent; outline-offset: 2px; transition: opacity .25s var(--ease), outline-color .25s var(--ease); }
+.vs-scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vs-scene:hover { opacity: .85; }
+.vs-scene.on { opacity: 1; outline-color: var(--ink); }
+.vs-body { display: grid; grid-template-columns: minmax(0, .5fr) minmax(0, 3fr); gap: 12px; align-items: start; }
+.vs-head, .vs-panel figcaption { margin: 0 0 7px; font: 600 .82rem/1.25 var(--ui); color: var(--ink-2, #4a4f55); letter-spacing: .01em; }
+.vs-goals { display: flex; flex-direction: column; gap: 6px; }
+.vs-goal { --c: var(--vs-L); position: relative; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; border-radius: 7px; overflow: hidden; aspect-ratio: 320 / 175; box-shadow: inset 0 0 0 2px transparent; opacity: .45; transition: opacity .25s var(--ease); }
+.vs-goal.RR { --c: var(--vs-R); }
+.vs-goal::after { content: ""; position: absolute; inset: 0; border-radius: 7px; box-shadow: inset 0 0 0 2.5px var(--c); pointer-events: none; }
+.vs-goal img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vs-goal.on { opacity: 1; }
+.vs-goal-lab { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 7px; border-radius: 5px; background: var(--c); color: #fff; font: 600 .68rem/1.35 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-goal[aria-pressed="true"] .vs-goal-lab::before { content: "● "; font-size: .6rem; vertical-align: 1px; }
+.vs-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vs-panel { margin: 0; }
+.vs-view { position: relative; }
+.vs-panel figcaption span { font-weight: 400; color: var(--muted); }
+.vs-panel.ours figcaption { color: var(--ink); }
+.vs-panel svg { display: block; width: 100%; height: auto; border-radius: 7px; background: #e9e9e6; }
+.vs-panel.ours svg { box-shadow: 0 0 0 2px var(--ink); }
+.vs-badge { position: absolute; top: 6px; padding: 1px 6px; border-radius: 5px; background: var(--vs-no); color: #fff; font: 700 .7rem/1.4 var(--ui); opacity: 0; transform: translateY(-2px); transition: opacity .25s var(--ease), transform .25s var(--ease); }
+.vs-badge i { font-style: normal; margin-left: 4px; }
+.vs-badge.L { left: 6px; } .vs-badge.R { right: 6px; }
+.vs-badge.on { opacity: 1; transform: none; }
+.vs-badge.L.ok { background: var(--vs-L); } .vs-badge.R.ok { background: var(--vs-R); }
+.vs-arrow .halo { fill: none; stroke: #fff; stroke-width: 5.2; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.vs-arrow .line { fill: none; stroke: var(--c); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.vs-arrow.LL { --c: var(--vs-L); } .vs-arrow.RR { --c: var(--vs-R); }
+.vs-arrow .start { fill: var(--c); stroke: #fff; stroke-width: 1.4; }
+.vs-arrow.anim .body { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: vs-draw .85s var(--ease) forwards; }
+.vs-arrow.anim .head { opacity: 0; animation: vs-fade .2s ease-out .62s forwards; }
+.vs-arrow.anim .start { animation: vs-fade .2s ease-out both; }
+@keyframes vs-draw { to { stroke-dashoffset: 0; } }
+@keyframes vs-fade { from { opacity: 0; } to { opacity: 1; } }
+.vsteer figcaption:last-child { margin-top: 12px; }
+@media (max-width: 760px) {
+  .vs-scenes { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .vs-body { grid-template-columns: 1fr; }
+  .vs-goals { display: grid; grid-template-columns: 1fr 1fr; }
+  .vs-head { grid-column: 1 / -1; }
+  .vs-panels { grid-template-columns: 1fr; }
+}
+
+/* Tasks: the captions under the clips read as text, not as fine print */
+.clips figcaption { color: var(--ink); }
+
+/* math symbols inside the subtask figure: serif italic, like the paper's notation */
+.sp-box i.m { font-family: var(--display), Georgia, "Times New Roman", serif; font-weight: 600; margin-left: 2px; }
+.sp-box sub i { font-family: var(--display), Georgia, "Times New Roman", serif; }
+
+/* How Ψ0.1 works: the focused part grows above the veil (paper-anim.js, spec.zoom) */
+.paper-fig .zoom { opacity: 0; pointer-events: none; }
+.paper-fig .zoom.on { opacity: 1; filter: drop-shadow(0 10px 22px rgb(20 25 30 / .22)); }
+.paper-fig .zoom-bg { fill: #fff; }
+#paper-ov .paper-svg, #paper-ov .paper-svg svg { overflow: visible; }
+#paper-ov .scroll-x { overflow: visible; }
+@media (max-width: 800px) { #paper-ov .scroll-x { overflow-x: auto; } }
+
+/* Page colours taken from the Ψ0 project page (psi-lab.ai/Psi0): a warm paper background, cards a shade lighter with a
+   hairline edge, and figures kept on white */
+:root { --page: #f7efe7; --paper: #f7efe7; --panel: #fcf9f5; --frame: #fcf9f5; --fill: #efe6dc; --card-edge: rgb(76 79 105 / .08); }
+html, body { background: var(--page); }
+header.hero { background: var(--page); }   /* one colour from the top: no band behind the title and the video */
+.fig-overview, .arch, .goal-comparison, .result-plot { border: 1px solid var(--card-edge); }
+.paper-fig .paper-svg, .figure-img { box-shadow: 0 1px 0 var(--card-edge); }

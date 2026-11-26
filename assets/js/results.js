@@ -24,6 +24,14 @@
   function refresh() { const f = focused(); for (const fn of listeners) fn(f); }
   function setHover(i) { if (hover !== i) { hover = i; refresh(); } }
   function togglePin(i) { pinned = pinned === i ? null : i; refresh(); }
+  // Hexagons and bars: with a mouse, focus follows the pointer only; a tap (no hover on touch screens) holds it.
+  // Legend buttons always toggle, and show it. A held method lets go on a click anywhere else, or on Escape.
+  let lastPointer = "mouse";
+  document.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType || "mouse"; }, true);
+  const tapPin = (i) => { if (lastPointer !== "mouse") togglePin(i); };
+  document.addEventListener("click", (e) => {
+    if (pinned !== null && !e.target.closest(".plot-legend, .trace-hits, .bar-hit")) { pinned = null; refresh(); }
+  });
 
   function nameNode(m) {
     const span = document.createElement("span");
@@ -109,7 +117,7 @@
   const bindHit = (node, i) => {
     node.addEventListener("pointerenter", () => setHover(i));
     node.addEventListener("pointerleave", () => setHover(null));
-    node.addEventListener("click", () => togglePin(i));
+    node.addEventListener("click", () => tapPin(i));
   };
   // Largest hexagon at the bottom, so every method keeps a reachable interior…
   for (const i of order) bindHit(el("polygon", { points: vertices(methods[i].radar), class: "hit-fill" }, hits), i);
@@ -164,7 +172,7 @@
         showTip(g.querySelector(".bar-ink"), m, short[i] === tasks[i] ? tasks[i] : (i < 5 ? short[i] + " · " : "") + tasks[i], fmt(v) + "%", metric);
       });
       hit.addEventListener("pointerleave", () => { setHover(null); g.classList.remove("is-hot"); tip.hidden = true; });
-      hit.addEventListener("click", () => togglePin(j));
+      hit.addEventListener("click", () => tapPin(j));
       marks.push({ g, j });
     });
   });
