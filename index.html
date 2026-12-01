@@ -72,7 +72,7 @@
     <div class="fig-bar"><p class="part-note" aria-live="polite"></p></div>
     <figcaption>Point at any frame from <i>t</i> + 1 s to <i>t</i> + 4 s: the action sequence grows with it, 10 steps per second. Frames before <i>t</i> + 1 s are never used as goals.</figcaption>
   </figure>
-  <h3>From human video to whole-body actions</h3>
+  <h3>From humanoid video to whole-body actions</h3>
   <p>Next, the VLM is frozen, and an action expert learns to turn its features into SONIC motion tokens, on about 100 hours of humanoid demonstrations. We built them by converting diverse humanoid datasets, <a href="https://humanoideveryday.github.io" target="_blank" rel="noopener">Humanoid Everyday</a>, <a href="https://psi-lab.ai/Psi0" target="_blank" rel="noopener">Ψ<sub>0</sub></a> and <a href="https://huggingface.co/unitreerobotics/collections" target="_blank" rel="noopener">UnifoLM</a>, into SONIC tokens, and the converted data is <a href="https://huggingface.co/datasets/USC-PSI-Lab/psix-data/tree/main/psix-humanoid" target="_blank" rel="noopener">open-source</a>.</p>
   <figure class="paper-fig strip" id="paper-post">
     <div class="scroll-x"><div class="paper-svg" role="img" aria-label="Post-training: the pre-trained VLM is frozen; the MM-DiT action expert learns with flow matching to produce SONIC tokens, from 100 hours of humanoid demonstrations encoded by the SONIC encoder; the SONIC controller executes the tokens."></div><video class="fig-video" src="assets/video/posttrain_montage.mp4" poster="assets/video/posttrain_montage.jpg" muted loop playsinline preload="none" data-autoplay aria-label="A montage of the humanoid demonstrations used for post-training"></video></div>

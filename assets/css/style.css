@@ -1263,7 +1263,7 @@ main figcaption { color: var(--muted); font-size: .86rem; margin-top: 8px; }
 /* pre-training: the bracket that follows the sequence */
 .paper-fig .dyn-brk { fill: none; stroke: #8B71AD; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .paper-fig .dyn-bg { fill: #FFFDFC; }
-.paper-fig .dyn-lab { fill: #8B71AD; font: 21px "Times New Roman", "STIX Two Text", serif; }
+.paper-fig .dyn-lab { fill: #8B71AD; }
 #paper-wm, .wm-row > figure { min-width: 0; }
 #paper-wm .scroll-x, #paper-wm .paper-svg { min-width: 0; }
 @media (max-width: 760px) { .sp-fig { overflow-x: auto; } .sp { min-width: 700px; } .sp > * { min-width: 0; } }
@@ -1292,7 +1292,6 @@ main figcaption { color: var(--muted); font-size: .86rem; margin-top: 8px; }
 .sp-pill, .sp-d { font-size: .92rem; } .sp-bar { font-size: .95rem; font-weight: 500; }
 .gg-h, .gg-p { font-family: var(--ui) !important; font-size: .92rem; }
 .gg-p b { font-weight: 700 !important; }
-.paper-fig .dyn-lab { font-family: var(--display) !important; }
 
 /* steering pair */
 .clips.steer { margin-bottom: 8px; }
