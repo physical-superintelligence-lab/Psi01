@@ -1446,3 +1446,8 @@ header.hero { background: var(--page); }   /* one colour from the top: no band b
 .wm-row > figure { display: flex; flex-direction: column; }
 .wm-row > figure > figcaption:last-child { margin-top: auto; padding-top: 10px; }
 #paper-ov path[fill="rgb(98.431396%, 98.431396%, 98.823547%)"][stroke="rgb(90.196228%, 91.372681%, 93.333435%)"] { fill: none; stroke: none; }   /* the overview's outer panel */
+
+/* Subtask prediction: the top row ends where the frames end (the last grid column, 64px + 6px gap, holds only the "…"
+   arrow), and the "…" sits in the middle of the arrow's body rather than of its box, raised off the baseline */
+.sp-flow { margin-right: 70px; }
+.sp-bar.s3 { padding: 0 28% .35em 0; text-overflow: clip; }

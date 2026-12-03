@@ -60,7 +60,9 @@
     const layer = mk("g", { class: "spot" }, svg);
     const veil = mk("path", { class: "veil", "fill-rule": "evenodd" }, layer);
     if (art) veil.setAttribute("clip-path", `url(#vc-${fig.id})`);
-    let ring = mk("rect", { class: "ring", rx: 10 }, layer);
+    let ring = mk("path", { class: "ring" }, layer);
+    // a rounded rectangle as a path, so a part may also have an outline of its own (r.outline)
+    const rrect = (x, y, w, h, r = 10) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
     const hits = mk("g", { class: "hits" }, svg);
     let pinned = null;
 
@@ -71,6 +73,8 @@
       const clip = mk("rect", { rx: 12 }, mk("clipPath", { id: `zc-${fig.id}` }, g));
       const bg = mk("rect", { class: "zoom-bg", rx: 12 }, g);
       mk("use", { href: `#art-${fig.id}`, "clip-path": `url(#zc-${fig.id})` }, g);
+      // patches in the drawing's ground colour (spec.patch) over what does not belong to the magnified part (r.hide); the drawing itself is untouched
+      const patches = mk("g", { "clip-path": `url(#zc-${fig.id})` }, g);
       g.appendChild(ring);
       let e = 0, goal = 0, raf = 0, o = [0, 0], c = [0, 0], k = 1;
       const apply = () => {
@@ -88,9 +92,11 @@
       };
       const start = () => { cancelAnimationFrame(raf); prev = 0; raf = requestAnimationFrame(run); };
       return {
-        to(box) {
+        to(box, hide) {
           const [x, y, w, h] = box;
           for (const r of [clip, bg]) for (const [a, v] of Object.entries({ x, y, width: w, height: h })) r.setAttribute(a, v);
+          patches.replaceChildren();
+          for (const [px, py, pw, ph] of hide || []) mk("rect", { fill: spec.patch || "#fff", x: px, y: py, width: pw, height: ph }, patches);
           o = [x + w / 2, y + h / 2];
           k = Math.max(1.06, Math.min(1.35, (vw * 0.96) / w, (vh * 1.12) / h));
           const hw = (w * k) / 2, hh = (h * k) / 2, over = vh * 0.06;
@@ -108,10 +114,13 @@
       fig.dataset.focus = r ? r.title : "";
       note.classList.toggle("on", !!r);
       if (!r) { note.innerHTML = idle; if (zoom) zoom.away(); return; }
-      const [x, y, w, h] = r.box, p = spec.pad || 6;
-      if (zoom) zoom.to([x - p, y - p, w + 2 * p, h + 2 * p]);
-      veil.setAttribute("d", `M${vx - 20} ${vy - 20}h${vw + 40}v${vh + 40}h${-vw - 40}z M${x - p} ${y - p}v${h + 2 * p}h${w + 2 * p}v${-h - 2 * p}z`);
-      for (const [k, v] of Object.entries({ x: x - p, y: y - p, width: w + 2 * p, height: h + 2 * p })) ring.setAttribute(k, v);
+      // the magnified rectangle: the part's own (r.cut) or its box with a margin
+      const p = spec.pad || 6;
+      const [x, y, w, h] = r.cut || [r.box[0] - p, r.box[1] - p, r.box[2] + 2 * p, r.box[3] + 2 * p];
+      if (zoom) zoom.to([x, y, w, h], r.hide);
+      const shape = r.outline || rrect(x, y, w, h);
+      veil.setAttribute("d", `M${vx - 20} ${vy - 20}h${vw + 40}v${vh + 40}h${-vw - 40}z ${shape}`);
+      ring.setAttribute("d", shape);
       note.innerHTML = `<b>${r.title}</b> ${r.note}`;
     }
     const inView = (r) => { const cx = r.box[0] + r.box[2] / 2, cy = r.box[1] + r.box[3] / 2; return cx > vx && cx < vx + vw && cy > vy && cy < vy + vh; };
@@ -159,6 +168,10 @@
   const BLUE = "#2F6DB3", GREY = "#8B9196", ORANGE = "#D97B22", RUST = "#C0661A", GREEN = "#2E9A6E";
   figure(document.getElementById("paper-ov"), F.overview, {
     r: 6, pad: 8, viewBox: "10 12 1962 484", zoom: true,
+    patch: "#FBFBFC",   // the drawing's own off-white ground, under the parts that a magnified copy covers
+    // the paper draws a square off-white patch behind the Predictor and Controller headers; on the page it shows as a
+    // white edge around their rounded corners, so drop it
+    prepare: (svg) => svg.querySelectorAll('path[d^="M 238 124 L 567 124"], path[d^="M 1764 132 L 1968 132"]').forEach((n) => n.remove()),
     // coordinates of the paper's current Figure 1 (overleaf-psix/figures/pipeline_psi01.pdf, module headers aligned)
     wires: [
       { d: "M222 248 H241", color: GREY },
@@ -178,9 +191,11 @@
     regions: [
       { box: [611, 18, 1127, 466], title: "Planner", note: "A VLM that reads the current image, the instruction and the future image, and an action expert that turns its features into whole-body actions." },
       { box: [12, 30, 210, 375], title: "Instruction and observation", note: "The task as the user states it, and the current image of the head camera." },
-      { box: [240, 18, 326, 452], title: "Predictor", note: "Turns the instruction into a picture of what the head camera should see Δt from now. A subtask predictor picks the prompt of the current step; the image world model draws the future image." },
+      // magnified: ends above the dashed instruction/observation line (and the dots running on it); its token pill is covered
+      { box: [240, 18, 326, 452], cut: [234, 10, 340, 459], hide: [[495, 452, 80, 20]], title: "Predictor", note: "Turns the instruction into a picture of what the head camera should see Δt from now. A subtask predictor picks the prompt of the current step; the image world model draws the future image." },
       { box: [254, 179, 297, 107], title: "Image world model", note: "Cosmos3-Nano, fine-tuned. It takes the observation, the subtask prompt and Δt, and generates the future image." },
-      { box: [325, 338, 158, 130], title: "Future image", note: "The short-term visual goal. It is redrawn every 0.8 s; the planner always acts on the latest one." },
+      // magnified: the image and its whole legend square, above the dashed line; the Î label on the left is covered
+      { box: [325, 338, 158, 130], cut: [304, 332, 186, 137], hide: [[300, 340, 23.5, 80]], title: "Future image", note: "The short-term visual goal. It is redrawn every 0.8 s; the planner always acts on the latest one." },
       { box: [627, 84, 680, 390], title: "Pre-training", note: "The VLM learns to predict the FAST action tokens between a current frame and a future frame, 1 to 4 s ahead, on human and humanoid demonstrations. A farther frame means a longer sequence: 10 steps for 1 s, 40 for 4 s." },
       { box: [1323, 84, 399, 390], title: "Post-training", note: "With the VLM frozen, the action expert (MM-DiT) learns with flow matching to generate SONIC motion tokens from the VLM features, the robot state and noise." },
       { box: [1768, 18, 196, 466], title: "Controller", note: "SONIC decodes each motion token into targets for the 29 body joints of the G1, so kneeling, bending and stepping come from the same token." },
@@ -195,11 +210,14 @@
       { sel: 'polyline[points^="474.0,443.0"], polyline[points^="474.0,567.0"], polyline[points^="474.0,691.0"]' },
     ],
     regions: [
-      { box: [282, 92, 306, 262], title: "Cosmos3-Nano", note: "A mixture of transformers: an understanding tower and a generation tower. We start from the released model." },
+      // cut: the frame sits 4 units below the top of the view, so its outline keeps a 4-unit margin to stay whole
+      { box: [282, 92, 306, 262], cut: [278, 89, 314, 269], title: "Cosmos3-Nano", note: "A mixture of transformers: an understanding tower and a generation tower. We start from the released model." },
       { box: [40, 106, 214, 52], title: "Caption", note: "The subtask prompt, with Δt stated in seconds. The caption also names the embodiment and the camera." },
-      { box: [40, 188, 230, 148], title: "Current frame and future frames", note: "The current frame <i>I</i><sub>t</sub> and the frames up to <i>I</i><sub>t+Δt</sub>, encoded by the VAE. Panel ① shows which frames." },
+      // outline: the dashed panel with a bulge round its ① badge (centre 270,188, r 11), which sits on the corner
+      { box: [40, 188, 230, 148], outline: "M44 182H256.25A15 15 0 1 1 276 201.75V332Q276 342 266 342H44Q34 342 34 332V192Q34 182 44 182Z", title: "Current frame and future frames", note: "The current frame <i>I</i><sub>t</sub> and the frames up to <i>I</i><sub>t+Δt</sub>, encoded by the VAE. Panel ① shows which frames." },
       { box: [294, 124, 282, 38], title: "Understanding tower", note: "Frozen. It reads the caption and passes its features to the generation tower." },
-      { box: [294, 192, 282, 152], title: "Generation tower", note: "The only part we train. It denoises the future latent <i>ẑ</i><sub>1</sub> next to the current latent <i>z</i><sub>0</sub>, each placed in time by RoPE (panel ②)." },
+      // cut: a tighter margin, so the outline stays clear of the Cosmos3-Nano frame just below it
+      { box: [294, 192, 282, 152], cut: [289.5, 187.5, 291, 160.5], title: "Generation tower", note: "The only part we train. It denoises the future latent <i>ẑ</i><sub>1</sub> next to the current latent <i>z</i><sub>0</sub>, each placed in time by RoPE (panel ②)." },
       { box: [574, 120, 132, 176], title: "Future image", note: "The VAE decodes <i>ẑ</i><sub>1</sub>. Its last frame is the predicted view Δt ahead, <i>Î</i><sub>t+Δt</sub>." },
       { box: [34, 375, 410, 437], title: "① Sparse clip", note: "A video model would generate every one of the N frames over Δt, as N/4 latents. We keep the frames at Δt/4, 2Δt/4, 3Δt/4 and Δt, so the model always generates 4 frames as one latent, for any Δt between 1 and 4 s." },
       { box: [446, 375, 256, 437], title: "② mRoPE time", note: "Δt sets the RoPE time of the future latent. Only the attention between future and current tokens changes, so one model serves every horizon. The future frames shown are ground truth." },
@@ -262,10 +280,12 @@
       { sel: 'path[d^="M1234 830 V799"]' },
     ],
     regions: [
-      { box: [719, 180, 840, 325], title: "① Future-conditioned VLM pre-training", note: "The VLM learns the actions that lead from the current frame to a future frame of the same demonstration: 829 hours of human egocentric video, then humanoid data." },
+      // cut: the outline goes round the whole orange frame and stays inside the strip's view
+      { box: [719, 180, 840, 325], cut: [713.5, 174, 849, 343], title: "① Future-conditioned VLM pre-training", note: "The VLM learns the actions that lead from the current frame to a future frame of the same demonstration: 829 hours of human egocentric video, then humanoid data." },
       { box: [740, 205, 800, 128], title: "Current and future frames", note: "<i>I</i><sub>t</sub> and a frame 1 to 4 s later. On humanoid data, frames generated by the world model replace the recorded ones half of the time." },
       { box: [740, 359, 800, 63], title: "Qwen3-VL-2B", note: "Reads [current image, instruction, future image] and writes the actions in between as FAST tokens, one token after another." },
-      { box: [745, 432, 790, 66], title: "Variable-length action tokens", note: "A future frame 1 s ahead means 10 action steps; 4 s ahead means 40. The length is not fixed, so the VLM has to read the future frame to know where to stop." },
+      // cut: wide enough for the row's lilac backdrop, which runs past the tokens on both sides
+      { box: [745, 432, 790, 66], cut: [731, 426, 818, 78], title: "Variable-length action tokens", note: "A future frame 1 s ahead means 10 action steps; 4 s ahead means 40. The length is not fixed, so the VLM has to read the future frame to know where to stop." },
       { box: [745, 521, 200, 98], title: "Pre-trained VLM", note: "Frozen after pre-training. Its features carry what the future image asks for." },
       { box: [1020, 521, 325, 98], title: "Action expert", note: "An MM-DiT trained with flow matching. From the VLM features, the robot state and noise it generates a chunk of SONIC motion tokens, <i>a</i><sub>t:t+H</sub>." },
       { box: [1345, 525, 202, 90], title: "SONIC controller", note: "Decodes each motion token into targets for the 29 body joints, so kneeling and stepping come from the same token." },
@@ -424,7 +444,9 @@
       "② Whole-body post-training": { title: "Whole-body post-training", box: [732, 655, 811, 476] },
       "Pre-trained VLM": { box: [745, 521, 170, 98] },
       "Action expert": { box: [975, 521, 325, 98] },
-      "SONIC controller": { box: [1300, 525, 247, 90] },
+      // the controller box alone: the token arrow before it is the action expert's output (see that part's note),
+      // and a box starting at 1300 put the outline on the action expert's right edge
+      "SONIC controller": { box: [1420, 530, 125, 80] },
     })[r.title] })),
     prepare(svg) {
       const $ = (s) => svg.querySelector(s), drop = (s) => svg.querySelectorAll(s).forEach((n) => n.remove());
