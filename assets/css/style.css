@@ -852,6 +852,9 @@ header.hero h1.title { display: block; margin: 0 auto; max-width: 21em; font-fam
 header.hero h1.title .psi { display: inline; font-size: 1em; font-weight: 500; letter-spacing: 0; line-height: inherit; }
 header.hero h1.title .psi sub { font-size: .52em; vertical-align: -.16em; }
 header.hero .byline { margin-top: 28px; }
+/* venue line under the title, as on the Ψ0 page */
+header.hero .hero-venue { margin: 16px 0 0; font: 600 1.125rem/1.3 var(--ui); color: var(--ink); text-align: center; }
+header.hero .hero-venue + .byline { margin-top: 20px; }
 .flow-svg .track { fill: color-mix(in srgb, var(--planner) 12%, white); }
 .flow-svg .track-fill { fill: var(--planner); transition: width .7s var(--ease); }
 .flow-svg .track-tick { stroke: #fff; stroke-width: 2; }
