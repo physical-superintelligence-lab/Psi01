@@ -90,12 +90,32 @@ function fmtClock(s) {
 
 /* ------------------------------------------------------------------ clips play when visible */
 (function clips() {
+  const inView = new WeakSet();
   const io = new IntersectionObserver((entries) => entries.forEach((e) => {
     const v = e.target;
-    if (e.isIntersecting && !reducedMotion) { v.preload = "auto"; v.play().catch(() => {}); }
-    else v.pause();
+    if (e.isIntersecting && !reducedMotion) { inView.add(v); v.preload = "auto"; v.play().catch(() => {}); }
+    else { inView.delete(v); v.pause(); }
   }), { threshold: 0.4 });
   $$("video[data-autoplay]").forEach((v) => io.observe(v));
+
+  /* Clips with data-hold="s": at the end, hold the last frame for s seconds (0: none), then play again from the start.
+     The clips of one row wait for each other and restart together, so a comparison stays in step. */
+  for (const row of $$(".clips")) {
+    const vids = $$("video[data-hold]", row);
+    if (!vids.length) continue;
+    let timer = 0;
+    const restart = () => {
+      timer = 0;
+      for (const v of vids) { v.currentTime = 0; if (inView.has(v)) v.play().catch(() => {}); }
+    };
+    for (const v of vids) {
+      v.loop = false;
+      v.addEventListener("ended", () => {
+        if (!timer && vids.every((x) => x.ended || x.error)) timer = setTimeout(restart, 1000 * (parseFloat(v.dataset.hold) || 0));
+      });
+      v.addEventListener("play", () => { clearTimeout(timer); timer = 0; });   // scrolled back in during the hold: it has already restarted
+    }
+  }
 })();
 
 /* Subtask examples: the active subtask is captioned inside the clip, above a chapter bar that also seeks. */

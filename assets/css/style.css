@@ -1454,3 +1454,13 @@ header.hero { background: var(--page); }   /* one colour from the top: no band b
    arrow), and the "…" sits in the middle of the arrow's body rather than of its box, raised off the baseline */
 .sp-flow { margin-right: 70px; }
 .sp-bar.s3 { padding: 0 28% .35em 0; text-overflow: clip; }
+
+/* Simulation: each row of clips is headed by a grey tag (what is unseen) and the prompt; under each clip, a green
+   check or a red cross after the model's name */
+main h3.sim-task { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 30px 0 10px; font-family: var(--ui); font-size: .92rem; font-weight: 400; letter-spacing: 0; line-height: 1.4; }
+main h3.sim-task:first-of-type { margin-top: 22px; }
+.sim-tag { flex: none; padding: 2px 9px; border-radius: 6px; background: rgb(23 25 28 / .09); color: var(--ink-2); font-size: .72rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.sim-prompt { color: var(--ink); }
+.verdict { display: inline-block; width: 1.2em; height: 1.2em; margin: 0 .5em 0 .45em; vertical-align: -.26em; border-radius: 4px; background: center / 74% no-repeat; }
+.verdict.yes { background-color: #2f9e5c; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.8 7.4l2.8 2.8 5.6-6.4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.verdict.no { background-color: #d5463e; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.6 3.6l6.8 6.8M10.4 3.6l-6.8 6.8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }

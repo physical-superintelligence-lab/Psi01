@@ -281,32 +281,32 @@
 
 <section id="simulation">
   <h2>Simulation</h2>
-  <p>We also compare Ψ<sub>0.1</sub> with Ψ<sub>0</sub> in <a href="https://github.com/physical-superintelligence-lab/SIMPLE">SIMPLE</a>, on G1 tabletop pick-and-place. Both are fine-tuned on the same 38 teleoperated episodes and tested on the same scenes. Left, Ψ<sub>0</sub>; right, Ψ<sub>0.1</sub>. All at 2×; a finished run holds its last frame.</p>
-  <h3>Unseen object: orange</h3>
+  <p>We compare Ψ<sub>0.1</sub> with Ψ<sub>0</sub> in <a href="https://github.com/physical-superintelligence-lab/SIMPLE">SIMPLE</a>, on G1 tabletop pick-and-place. Both are fine-tuned on 40 teleoperated trajectories.<br>Left: Ψ<sub>0</sub>; Right: Ψ<sub>0.1</sub>; All at 2× speed</p>
+  <h3 class="sim-task"><span class="sim-tag">Unseen object</span><span class="sim-prompt">“Pick up red apple, then orange, and place them into the basket”</span></h3>
   <div class="clips wide">
-    <figure><video src="assets/video/sim_orange_psi0_2x.mp4" poster="assets/video/sim_orange_psi0_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Ψ<sub>0</sub>.</b> Neither object reaches the basket.</figcaption></figure>
-    <figure><video src="assets/video/sim_orange_psi01_2x.mp4" poster="assets/video/sim_orange_psi01_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Ψ<sub>0.1</sub>.</b> Red apple, then orange, into the basket.</figcaption></figure>
+    <figure><video src="assets/video/sim_orange_psi0_2x.mp4" poster="assets/video/sim_orange_psi0_2x.jpg" muted playsinline preload="none" data-autoplay data-hold="0"></video>
+      <figcaption><b>Ψ<sub>0</sub></b><span class="verdict no" role="img" aria-label="Failed"></span>Neither object reaches the basket.</figcaption></figure>
+    <figure><video src="assets/video/sim_orange_psi01_2x.mp4" poster="assets/video/sim_orange_psi01_2x.jpg" muted playsinline preload="none" data-autoplay data-hold="0"></video>
+      <figcaption><b>Ψ<sub>0.1</sub></b><span class="verdict yes" role="img" aria-label="Succeeded"></span>Red apple, then orange, into the basket.</figcaption></figure>
   </div>
-  <h3>Unseen object: mug</h3>
+  <h3 class="sim-task"><span class="sim-tag">Unseen object</span><span class="sim-prompt">“Pick up blue mug, then green banana, and place them into the basket”</span></h3>
   <div class="clips wide">
-    <figure><video src="assets/video/sim_mug_psi0_2x.mp4" poster="assets/video/sim_mug_psi0_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Ψ<sub>0</sub>.</b> Places the mug, but not the banana.</figcaption></figure>
-    <figure><video src="assets/video/sim_mug_psi01_2x.mp4" poster="assets/video/sim_mug_psi01_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Ψ<sub>0.1</sub>.</b> Blue mug, then green banana, into the basket.</figcaption></figure>
+    <figure><video src="assets/video/sim_mug_psi0_2x.mp4" poster="assets/video/sim_mug_psi0_2x.jpg" muted playsinline preload="none" data-autoplay data-hold="0"></video>
+      <figcaption><b>Ψ<sub>0</sub></b><span class="verdict no" role="img" aria-label="Failed"></span>Places the mug, but not the banana.</figcaption></figure>
+    <figure><video src="assets/video/sim_mug_psi01_2x.mp4" poster="assets/video/sim_mug_psi01_2x.jpg" muted playsinline preload="none" data-autoplay data-hold="0"></video>
+      <figcaption><b>Ψ<sub>0.1</sub></b><span class="verdict yes" role="img" aria-label="Succeeded"></span>Blue mug, then green banana, into the basket.</figcaption></figure>
   </div>
-  <h3>Unseen instruction: pick only the banana</h3>
+  <h3 class="sim-task"><span class="sim-tag">Unseen instruction</span><span class="sim-prompt">“Pick up banana and place it into the basket”</span></h3>
   <div class="clips wide">
-    <figure><video src="assets/video/sim_only_psi0_2x.mp4" poster="assets/video/sim_only_psi0_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Ψ<sub>0</sub>.</b> Places the apple instead.</figcaption></figure>
-    <figure><video src="assets/video/sim_only_psi01_2x.mp4" poster="assets/video/sim_only_psi01_2x.jpg" muted loop playsinline preload="none" data-autoplay></video>
-      <figcaption><b>Ψ<sub>0.1</sub>.</b> Only the banana, leaving the apple.</figcaption></figure>
+    <figure><video src="assets/video/sim_only_psi0_2x.mp4" poster="assets/video/sim_only_psi0_2x.jpg" muted playsinline preload="none" data-autoplay data-hold="0"></video>
+      <figcaption><b>Ψ<sub>0</sub></b><span class="verdict no" role="img" aria-label="Failed"></span>Places the apple instead.</figcaption></figure>
+    <figure><video src="assets/video/sim_only_psi01_2x.mp4" poster="assets/video/sim_only_psi01_2x.jpg" muted playsinline preload="none" data-autoplay data-hold="0"></video>
+      <figcaption><b>Ψ<sub>0.1</sub></b><span class="verdict yes" role="img" aria-label="Succeeded"></span>Only the banana, leaving the apple.</figcaption></figure>
   </div>
-  <h3>Success in simulation</h3>
+  <h3>Results in simulation</h3>
   <figure class="wide">
     <div class="scroll-x"><table><thead><tr><th>Method</th><th>In-domain</th><th>Unseen objects</th><th>Pick only one</th><th>Out-of-domain total</th></tr></thead><tbody><tr><td>Ψ<sub>0</sub></td><td>5/10</td><td>0/5</td><td>1/5</td><td>1/10</td></tr><tr><td>Ψ<sub>0.1</sub></td><td>10/10</td><td>3/5</td><td>4/5</td><td>7/10</td></tr></tbody></table></div>
-    <figcaption>Successful episodes, one run each, judged from the videos: the objects must end inside the basket. In-domain: recorded scenes, 8 of the 10 also used for training. Unseen objects: two objects, one of them new, both in the basket in the instructed order. Pick only one: only the named object in the basket. Ψ<sub>0</sub> runs with SIMPLE’s client, which plays its 30 Hz actions at 50 Hz.</figcaption>
+    <figcaption>Ψ<sub>0</sub> and Ψ<sub>0.1</sub> compared in simulation. Unseen objects: two objects, one of them new, both in the basket in the instructed order. Pick only one: only the named object in the basket.</figcaption>
   </figure>
 </section>
 
