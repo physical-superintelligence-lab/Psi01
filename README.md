@@ -13,4 +13,4 @@ Open `index.html` in a browser; no server is needed.
 | `assets/img/figures/` | The task overview figure (`tasks.jpg`: the paper's Figure 2, `overleaf-psix/figures/fig_taskset.pdf`, with the robots of the long-horizon scene outlined in their task colours; layers and the script that draws the outlines are in `/data/PSIX/Psi01_editable_assets_20261020/01_main_figures/fig_taskset/`) and whole-body controller cutouts. |
 | `assets/img/logos/` | Affiliation logos. |
 
-Links marked with a dashed outline (Paper, Code) are placeholders. Models and Data point to the Hugging Face repositories.
+Paper points to arXiv, Code to the GitHub repository (`physical-superintelligence-lab/Psi0`), and Models and Data to the Hugging Face repositories.
